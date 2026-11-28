@@ -45,7 +45,9 @@ jobs:
           fi
           cmake -S . -B build-switch -DCMAKE_TOOLCHAIN_FILE=switch/cmake/horizon.cmake -DCMAKE_BUILD_TYPE=Release
       - name: Cross-compile engine (experimental)
-        run: cmake --build build-switch --target Oni -j2
+        # Continue independent translation units after errors to collect a
+        # useful portability error inventory in one CI run.
+        run: cmake --build build-switch --target Oni -j2 -- -k
       - uses: actions/upload-artifact@v4
         with:
           name: oni-engine-experimental

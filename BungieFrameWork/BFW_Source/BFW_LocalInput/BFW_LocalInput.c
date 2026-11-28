@@ -84,7 +84,9 @@ static volatile UUtBool			LIgActionBufferUnavail;
 // NULL actions — a permanent production stop freezes gameplay input at
 // whatever was held.
 #include <stdlib.h>
+#if defined(__APPLE__) || defined(__linux__)
 #include <dlfcn.h>
+#endif
 static UUtBool LIiTraceEnabled(void)
 {
 	static int cached = -1;
@@ -99,10 +101,14 @@ static UUtBool LIiTraceEnabled(void)
 // (raw addresses shift per launch under ASLR).
 static const char *LIiCallerName(void *addr)
 {
+	#if defined(__APPLE__) || defined(__linux__)
 	Dl_info info;
 	if (addr != NULL && dladdr(addr, &info) != 0 && info.dli_sname != NULL) {
 		return info.dli_sname;
 	}
+	#else
+	(void)addr; // no dynamic-loader symbol lookup on Horizon
+	#endif
 	return "?";
 }
 
