@@ -92,3 +92,27 @@ https://github.com/DaemonArchangel/OniARM64/actions/runs/46192845943
 
 This verifies native cross-compilation and packaging only. The on-device
 triangle/readback test is still outstanding; it requires a real Switch.
+
+## First physical Switch test and v0.2 diagnostic
+
+The v0.1 NRO was launched through hbmenu in application mode. The supplied log
+reported OpenGL ES 3.2 Mesa 20.1.0-rc3, NV120, 1280x720, error 0x502 and
+center RGBA 8 13 31 255. This is the cleared background; the legacy drawing
+failed and the program exited intentionally. It does not establish that Mesa
+cannot create a desktop GL context.
+
+v0.2 bypasses SDL video initialization and calls EGL directly using
+`nwindowGetDefault()`, `eglBindAPI(EGL_OPENGL_API)` and an EGL_OPENGL_BIT
+window config. It requests desktop GL 2.1, then 3.3 compatibility if context
+creation fails. It logs the EGL client APIs, context version and readback.
+The graphics test remains the same. On a drawing/readback failure it now
+presents the frame and waits for + rather than immediately returning.
+An EGL initialization or context creation failure still exits with a log.
+
+The direct EGL approach follows the official Switch examples' desktop GL
+context setup: https://github.com/switchbrew/switch-examples/tree/master/graphics/opengl/simple_triangle
+
+If desktop compatibility works, use native EGL for the engine graphics
+context, auditing SDL video ownership and input separately. Otherwise test a
+shader-based renderer on GLES; the existing legacy OpenGL renderer is not
+GLES-compatible as-is. No engine renderer changes have been made yet.
