@@ -116,3 +116,17 @@ If desktop compatibility works, use native EGL for the engine graphics
 context, auditing SDL video ownership and input separately. Otherwise test a
 shader-based renderer on GLES; the existing legacy OpenGL renderer is not
 GLES-compatible as-is. No engine renderer changes have been made yet.
+
+## Second physical test and v0.3 diagnostic
+
+v0.2 reported desktop OpenGL 4.3 (Compatibility Profile), Mesa 20.1.0-rc3,
+NV120 and EGL drawable 0 x 0. Context creation succeeded; no draw was
+attempted. v0.3 configures the libnx native window to 1280x720 before EGL
+initialization, logs native dimensions, uses those dimensions if the initial
+EGL size is zero, and queries EGL again after the first successful swap.
+This follows the explicit native sizing approach in the official dynamic
+resolution example:
+https://github.com/switchbrew/switch-examples/tree/master/graphics/opengl/dynamic_resolution
+
+Hardware confirmation of fixed-function drawing and presentation is still
+required. The desktop compatibility context alone is not a renderer test.
