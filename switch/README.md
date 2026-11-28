@@ -1,7 +1,6 @@
 # Nintendo Switch (Horizon OS) development
 
-Status: initial diagnostic, **not a playable game build**. No hardware or cross-build
-validation has been performed yet. The target is native AArch64 homebrew on the
+Status: initial diagnostic, **not a playable game build**. The standalone probe cross-build succeeded; no hardware validation has been performed yet. The target is native AArch64 homebrew on the
 original Switch family (original, Lite, OLED); retail data is user-provided.
 
 ## Milestone 1: prove the graphics stack
@@ -71,8 +70,25 @@ engine has been attempted yet.
 - FFmpeg is available as a Switch portlib; verify the installed headers,
   version, static dependencies and supported decoders in the selected CI image:
   https://docs.libretro.com/development/retroarch/compilation/switch-libnx/
-- OpenAL remains an unresolved dependency. Investigate native OpenAL Soft
-  builds with a Switch audio backend or SDL audio, rather than using a silent stub.
+- devkitPro provides `switch-openal-soft` (package recipe: 1.21.1, static,
+  SDL2 audio backend). Verify its headers and static link dependencies in CI:
+  https://github.com/devkitPro/pacman-packages/blob/master/switch/openal-soft/PKGBUILD
+- The devkitPro `switch-ffmpeg` recipe enables GPL components. Review source
+  provenance and redistribution obligations before releasing a linked binary;
+  prefer a minimal LGPL-compatible decoder-only build if needed:
+  https://github.com/devkitPro/pacman-packages/blob/master/switch/ffmpeg/PKGBUILD
 - A separate newer Mesa port exists (not yet selected or tested):
   https://github.com/danfromtico/mesa-switch/blob/main/docs/switch-opengl.rst
   Keep the existing devkitPro Mesa stack as the initial test baseline.
+
+## Verified probe build
+
+GitHub Actions run 46192845943 completed successfully using devkitPro's
+`devkita64:20260219` image. The job compiled and linked the diagnostic,
+created NACP and NRO files, checked that both were nonempty, and uploaded
+`oni-gl-probe.zip` (artifact ID 15281613371).
+
+https://github.com/DaemonArchangel/OniARM64/actions/runs/46192845943
+
+This verifies native cross-compilation and packaging only. The on-device
+triangle/readback test is still outstanding; it requires a real Switch.
