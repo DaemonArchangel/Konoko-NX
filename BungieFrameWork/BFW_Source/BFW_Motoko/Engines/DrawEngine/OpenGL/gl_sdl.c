@@ -16,6 +16,7 @@
 #include "SDL2/SDL_pixels.h"
 #ifdef __SWITCH__
 #include <switch.h>
+#include <string.h>
 #endif
 
 void M3rSetGamma(
@@ -159,6 +160,70 @@ boolean gl_pixel_format_is_accelerated(
 }
 */
 
+#ifdef __SWITCH__
+// Mesa on Horizon exposes desktop GL via procedure lookup rather than libGL
+// exports. Only the required entry points are mandatory; optional extensions
+// continue through the existing extension detection in initialize_opengl.
+static UUtBool gl_switch_load_required_api(void)
+{
+#define LOAD_REQUIRED(name) \
+    do { \
+        gl_api->name = (__typeof__(gl_api->name)) SDL_GL_GetProcAddress(#name); \
+        if (!gl_api->name) { \
+            UUrStartupMessage("[Switch] Missing required GL function: %s", #name); \
+            return UUcFalse; \
+        } \
+    } while (0)
+    LOAD_REQUIRED(glBegin);
+    LOAD_REQUIRED(glBindTexture);
+    LOAD_REQUIRED(glBlendFunc);
+    LOAD_REQUIRED(glClear);
+    LOAD_REQUIRED(glClearColor);
+    LOAD_REQUIRED(glColor4ub);
+    LOAD_REQUIRED(glDeleteTextures);
+    LOAD_REQUIRED(glDepthFunc);
+    LOAD_REQUIRED(glDepthMask);
+    LOAD_REQUIRED(glDepthRange);
+    LOAD_REQUIRED(glDisable);
+    LOAD_REQUIRED(glDrawBuffer);
+    LOAD_REQUIRED(glEnable);
+    LOAD_REQUIRED(glEnableClientState);
+    LOAD_REQUIRED(glEnd);
+    LOAD_REQUIRED(glFogf);
+    LOAD_REQUIRED(glFogfv);
+    LOAD_REQUIRED(glFogi);
+    LOAD_REQUIRED(glGenTextures);
+    LOAD_REQUIRED(glGetError);
+    LOAD_REQUIRED(glGetIntegerv);
+    LOAD_REQUIRED(glGetString);
+    LOAD_REQUIRED(glHint);
+    LOAD_REQUIRED(glLoadIdentity);
+    LOAD_REQUIRED(glMatrixMode);
+    LOAD_REQUIRED(glOrtho);
+    LOAD_REQUIRED(glPixelStorei);
+    LOAD_REQUIRED(glPixelTransferf);
+    LOAD_REQUIRED(glPolygonMode);
+    LOAD_REQUIRED(glPolygonOffset);
+    LOAD_REQUIRED(glReadBuffer);
+    LOAD_REQUIRED(glReadPixels);
+    LOAD_REQUIRED(glTexCoord2f);
+    LOAD_REQUIRED(glTexCoord4f);
+    LOAD_REQUIRED(glTexEnvi);
+    LOAD_REQUIRED(glTexImage2D);
+    LOAD_REQUIRED(glTexParameteri);
+    LOAD_REQUIRED(glVertex3f);
+    LOAD_REQUIRED(glViewport);
+#undef LOAD_REQUIRED
+    const GLubyte *version = gl_api->glGetString(GL_VERSION);
+    if (!version || strncmp((const char *)version, "OpenGL ES", 9) == 0) {
+        UUrStartupMessage("[Switch] Desktop OpenGL compatibility context required");
+        return UUcFalse;
+    }
+    UUrStartupMessage("[Switch] Required GL dispatch loaded: %s", (const char *)version);
+    return UUcTrue;
+}
+#endif
+
 boolean gl_create_render_context(
 	void)
 {
@@ -214,6 +279,9 @@ boolean gl_create_render_context(
 	}
 	success= ((gl->context != NULL) &&
 		SDL_GL_MakeCurrent(ONgPlatformData.gameWindow, gl->context) == 0);
+#ifdef __SWITCH__
+    if (success) success = gl_switch_load_required_api();
+#endif
 	return success;
 }
 
@@ -332,6 +400,7 @@ void gl_platform_dispose(
 
 	UUmAssert(gl->context);
 	SDL_GL_DeleteContext(gl->context);
+	gl->context = NULL;
 
 	UUmAssert(ONgPlatformData.gameWindow);
 

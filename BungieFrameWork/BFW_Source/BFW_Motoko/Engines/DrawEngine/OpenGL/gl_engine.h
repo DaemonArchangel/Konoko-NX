@@ -104,7 +104,7 @@
 
 // define this to load GL API functions dynamically (for MS Windows)
 // if not defined on MS Windows, be sure to link to opengl32.lib
-#if defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Win32)
+#if defined(__SWITCH__) || (defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Win32))
 #define GL_LOAD_API_DYNAMICALLY
 #endif
 

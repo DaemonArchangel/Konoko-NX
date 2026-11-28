@@ -2206,7 +2206,7 @@ static boolean gl_load_library(
 {
 	boolean success= TRUE;
 
-#ifdef GL_LOAD_API_DYNAMICALLY
+#if defined(GL_LOAD_API_DYNAMICALLY) && !defined(__SWITCH__)
 	memset(gl_api, 0, sizeof(struct gl_api));
 	#if defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Win32)
 	success= gl_load_opengl_dll();
@@ -2231,7 +2231,7 @@ static boolean gl_library_is_loaded(
 	void)
 {
 	boolean loaded= TRUE;
-#ifdef GL_LOAD_API_DYNAMICALLY
+#if defined(GL_LOAD_API_DYNAMICALLY) && !defined(__SWITCH__)
 	int i, n;
 
 	n= sizeof(struct gl_api)/sizeof(void *);
