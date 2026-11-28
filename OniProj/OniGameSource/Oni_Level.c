@@ -287,12 +287,15 @@ void
 ONrLevel_Unload(
 	void)
 {
+	UUrStartupMessage("[lvl-unload] enter level=%u", (unsigned)ONgCurrentLevel);
 	COrClear();
 	P3rNotifyUnloadBegin();
 	OSrLevel_Unload();			/* must come before OBJrLevel_Unload() */
+	UUrStartupMessage("[lvl-unload] OSrLevel_Unload done");
 
 	OBDrLevel_Unload();
 	OBJrLevel_Unload();			/* must come after OBDrLevel_Unload() */
+	UUrStartupMessage("[lvl-unload] OBJrLevel_Unload done");
 
 	ONrSky_LevelEnd( &ONgGameState->sky );
 
@@ -304,6 +307,7 @@ ONrLevel_Unload(
 	AI2rLevelEnd();
 	OBrDoor_Array_LevelEnd(&ONgGameState->doors);
 	ONrGameState_LevelEnd_Objects();
+	UUrStartupMessage("[lvl-unload] ONrGameState_LevelEnd_Objects done");
 	AKrLevel_End();
 	CArLevelEnd();
 	PHrDisposeGraph(&ONgGameState->local.pathGraph);
@@ -311,15 +315,21 @@ ONrLevel_Unload(
 	ONrParticle3_LevelEnd();
 	WPrLevel_End();					// CB: must come before TMrLevel_Unload because it needs to access weapon classes
 	P3rLevelEnd();					// CB: must come after WPrLevel_End because weapons try to delete their particles
+	UUrStartupMessage("[lvl-unload] P3rLevelEnd done");
 	ONrGameState_LevelEnd();			// ME: must come after WPrLevel_End because it deletes the all physics contexts
+	UUrStartupMessage("[lvl-unload] ONrGameState_LevelEnd done");
 
 	SSrStopAll();					// CB: this makes sure we don't start any sounds between OSrLevel_Unload and here that have
 									// pointers to disposed sound data
 	TMrLevel_Unload(ONgCurrentLevel);
+	UUrStartupMessage("[lvl-unload] TMrLevel_Unload done");
 	SS2rSoundData_FlushDeallocatedPointers();	// CB: must come after TMrLevel_Unload, it flushes pointers to disposed sound data
+	UUrStartupMessage("[lvl-unload] SS2rSoundData_FlushDeallocatedPointers done");
 	WMrLevel_Unload();
+	UUrStartupMessage("[lvl-unload] WMrLevel_Unload done");
 
 	UUrMemory_Leak_StopAndReport();
+	UUrStartupMessage("[lvl-unload] UUrMemory_Leak_StopAndReport done");
 
 	if (ONgCurrentLevel == 0)
 	{
@@ -334,6 +344,7 @@ ONrLevel_Unload(
 	M3rDraw_Reset_Fog();
 
 	ONgLevel = NULL;
+	UUrStartupMessage("[lvl-unload] complete; current=%u", (unsigned)ONgCurrentLevel);
 }
 
 static UUtError ONrLevel_TemplateHandler(
@@ -1220,6 +1231,7 @@ UUtUns16 ONrLevel_GetNextLevel(UUtUns16 inLevelNum)
 		next_level = 0;
 	}
 
+	UUrStartupMessage("[level-next] current=%u next=%u descriptors=%u", (unsigned)inLevelNum, (unsigned)next_level, (unsigned)num_descriptors);
 	return next_level;
 }
 

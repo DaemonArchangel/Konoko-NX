@@ -928,9 +928,11 @@ ONiRunGame(
 					UUtUns16 old_level = ONgGameState->levelNumber;
 					UUtUns16 next_level = ONrLevel_GetNextLevel(ONgGameState->levelNumber);
 
+					UUrStartupMessage("[level-transition] win old=%u next=%u", (unsigned)old_level, (unsigned)next_level);
 					ONrGameState_ClearContinue();
 
 					ONrGameState_SplashScreen(ONcWinSplashScreen, OScMusicScore_Win, UUcTrue);
+					UUrStartupMessage("[level-transition] win splash returned");
 					ONrLevel_Unload();
 
 					if (19 == old_level) {
@@ -949,7 +951,8 @@ ONiRunGame(
 						ONgTerminateGame = UUcTrue;
 					}
 					else if (next_level != 0) {
-						ONrLevel_Load(next_level, UUcTrue);
+						UUtError load_error = ONrLevel_Load(next_level, UUcTrue);
+						UUrStartupMessage("[level-transition] load %u returned 0x%x", (unsigned)next_level, (unsigned)load_error);
 					}
 					else {
 						ONgTerminateGame = UUcTrue;

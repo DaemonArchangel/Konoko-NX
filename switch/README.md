@@ -253,3 +253,24 @@ pixel-exact comparison. The d4411be particle allocator build has not yet been
 hardware-tested. Prioritize campaign coverage, persistence and movie playback
 before optimizing the renderer; collect frame-time data before publishing FPS
 claims.
+
+## Campaign and docked test (2026-11-28)
+
+Tester completed the Syndicate Warehouse mission, with docked and handheld
+presentation and in-engine cutscenes. Screenshots show stretched polygons,
+missing surfaces and distorted geometry, particularly when the camera crosses
+geometry and in the crane cutscene. The issue persists with stock Windows data
+as well as AE. Latest supplied log is a stock-data run: level0 9347 instances,
+level1 9356 instances. It has no next-level load attempt; the AE transition
+failure is reported by the tester but its log is unavailable. The oversized
+w10_sni_p01 warning is no longer present; missing furniture/emitter references
+remain. No evidence yet identifies the cause of the next-level failure.
+
+Experiment: Switch-only bounded homogeneous clipping for partially clipped
+world triangles, preserving original UV/shade interpolation and untouched
+fully visible geometry. This avoids the original recursive clipper's scratch
+index growth and unhandled cases; it does not change object clipping or prove
+that this is the sole cause. Added level-unload, progression and menu-load
+traces; return behavior unchanged in this diagnostic build. Reproduce the
+warehouse crane and capture startup.txt immediately after a failed transition
+before another launch overwrites it. Back up persist.dat before swapping data.

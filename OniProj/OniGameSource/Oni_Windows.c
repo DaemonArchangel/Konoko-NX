@@ -283,6 +283,7 @@ OWrLevelLoad_StartLevel(
 
 	// get the number of descriptors
 	num_descriptors = (UUtUns16)TMrInstance_GetTagCount(ONcTemplate_Level_Descriptor);
+	UUrStartupMessage("[menu-load] level=%u save=%u descriptors=%u current=%u", (unsigned)level_number, (unsigned)save_point, (unsigned)num_descriptors, (unsigned)ONrLevel_GetCurrentLevel());
 	if (num_descriptors > 0)
 	{
 		// set the level number
@@ -312,7 +313,8 @@ OWrLevelLoad_StartLevel(
 			}
 		}
 
-		ONrLevel_Load(OWgLevelNumber, UUcTrue);
+		UUtError load_error = ONrLevel_Load(OWgLevelNumber, UUcTrue);
+		UUrStartupMessage("[menu-load] load %u returned 0x%x", (unsigned)OWgLevelNumber, (unsigned)load_error);
 
 		// run the game
 		WMrMessage_Post(NULL, OWcMessage_RunGame, 0, 0);

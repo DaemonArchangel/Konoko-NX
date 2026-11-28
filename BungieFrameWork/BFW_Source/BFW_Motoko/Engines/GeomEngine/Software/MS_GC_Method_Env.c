@@ -29,6 +29,9 @@
 #include "BFW_Shared_Clip.h"
 
 #include "Akira_Private.h"
+#ifdef __SWITCH__
+#include <math.h>
+#endif
 
 extern UUtUns16		MSgLightMapMode;
 
@@ -77,6 +80,140 @@ static void M3rDraw_Quad_Nvidia_Cheats(M3tQuadSplit *inQuad)
 
 	return;
 }
+
+#ifdef __SWITCH__
+/* Clip each convex environment triangle in homogeneous coordinates.
+ * Six half-spaces can add at most six vertices to a triangle. Use a bounded
+ * local polygon rather than recursive split cases and shared scratch indices.
+ * Keep the original vertex order, UVs, shades, and screen projection. */
+typedef struct {
+    M3tPoint4D p;
+    M3tTextureCoord uv;
+    UUtUns32 shade;
+} MStSwitchClipVertex;
+
+static double MSiSwitchClipDistance(const MStSwitchClipVertex *v, int plane)
+{
+    switch (plane) {
+        case 0: return v->p.z;                    /* near: z >= 0 */
+        case 1: return (double)v->p.w - v->p.z;  /* far */
+        case 2: return (double)v->p.w + v->p.x;  /* left */
+        case 3: return (double)v->p.w - v->p.x;  /* right */
+        case 4: return (double)v->p.w + v->p.y;  /* bottom */
+        default: return (double)v->p.w - v->p.y; /* top */
+    }
+}
+
+static MStSwitchClipVertex MSiSwitchClipIntersect(
+    const MStSwitchClipVertex *a, const MStSwitchClipVertex *b,
+    double da, double db, int plane)
+{
+    double t = da / (da - db);
+    if (t < 0.0) t = 0.0;
+    if (t > 1.0) t = 1.0;
+    MStSwitchClipVertex v;
+#define MIX(field) v.field = (float)((1.0 - t) * a->field + t * b->field)
+    MIX(p.x); MIX(p.y); MIX(p.z); MIX(p.w);
+    MIX(uv.u); MIX(uv.v);
+#undef MIX
+    /* Pin the intersection to its clipping plane to avoid drift. */
+    switch (plane) {
+        case 0: v.p.z = 0; break;
+        case 1: v.p.z = v.p.w; break;
+        case 2: v.p.x = -v.p.w; break;
+        case 3: v.p.x = v.p.w; break;
+        case 4: v.p.y = -v.p.w; break;
+        case 5: v.p.y = v.p.w; break;
+    }
+    v.shade = 0;
+    for (unsigned shift = 0; shift < 32; shift += 8) {
+        unsigned ac = (a->shade >> shift) & 255u;
+        unsigned bc = (b->shade >> shift) & 255u;
+        v.shade |= ((UUtUns32)((1.0 - t) * ac + t * bc + 0.5)) << shift;
+    }
+    return v;
+}
+
+static void MSiSwitchClipTriangle(const M3tTriSplit *tri, UUtUns32 numPoints,
+                                  UUtUns32 numUVs)
+{
+    enum { Capacity = 16 };
+    MStSwitchClipVertex poly[Capacity], next[Capacity];
+    int count = 3;
+    static UUtBool announced = UUcFalse;
+    static unsigned rejected = 0;
+    if (!announced) {
+        UUrStartupMessage("[Switch clip] bounded homogeneous environment clipper active");
+        announced = UUcTrue;
+    }
+    for (int i = 0; i < 3; ++i) {
+        UUtUns32 vi = tri->vertexIndices.indices[i];
+        UUtUns32 ti = tri->baseUVIndices.indices[i];
+        if (vi >= numPoints || ti >= numUVs) goto invalid;
+        poly[i].p = MSgGeomContextPrivate->gqVertexData.frustumPoints[vi];
+        poly[i].uv = MSgGeomContextPrivate->gqVertexData.textureCoords[ti];
+        poly[i].shade = tri->shades[i];
+        if (!isfinite(poly[i].p.x) || !isfinite(poly[i].p.y) ||
+            !isfinite(poly[i].p.z) || !isfinite(poly[i].p.w) ||
+            !isfinite(poly[i].uv.u) || !isfinite(poly[i].uv.v)) goto invalid;
+    }
+    for (int plane = 0; plane < 6; ++plane) {
+        if (count < 3) return;
+        int n = 0;
+        for (int i = 0; i < count; ++i) {
+            const MStSwitchClipVertex *a = &poly[(i + count - 1) % count];
+            const MStSwitchClipVertex *b = &poly[i];
+            double da = MSiSwitchClipDistance(a, plane);
+            double db = MSiSwitchClipDistance(b, plane);
+            if ((da < 0.0) != (db < 0.0)) {
+                if (n >= Capacity) goto invalid;
+                next[n++] = MSiSwitchClipIntersect(a, b, da, db, plane);
+            }
+            if (db >= 0.0) {
+                if (n >= Capacity) goto invalid;
+                next[n++] = *b;
+            }
+        }
+        count = n;
+        for (int i = 0; i < count; ++i) poly[i] = next[i];
+    }
+    if (count < 3) return;
+    if ((UUtUns32)count > M3cExtraCoords) goto invalid;
+    for (int i = 0; i < count; ++i) {
+        const MStSwitchClipVertex *v = &poly[i];
+        if (!(v->p.w > 0.0f) || !isfinite(v->p.w)) goto invalid;
+        float invW = 1.0f / v->p.w;
+        if (!isfinite(invW)) goto invalid;
+        /* Roundoff at a plane can put a vertex a few ULP outside.
+         * Clamp only after clipping, in normalized device coordinates. */
+        float x = v->p.x * invW, y = v->p.y * invW, z = v->p.z * invW;
+        if (!isfinite(x) || !isfinite(y) || !isfinite(z)) goto invalid;
+        x = x < -1.f ? -1.f : x > 1.f ? 1.f : x;
+        y = y < -1.f ? -1.f : y > 1.f ? 1.f : y;
+        z = z < 0.f ? 0.f : z > 1.f ? 1.f : z;
+        M3tPointScreen *out = &MSgGeomContextPrivate->gqVertexData.screenPoints[numPoints + i];
+        out->x = (x + 1.f) * MSgGeomContextPrivate->scaleX;
+        out->y = (y - 1.f) * MSgGeomContextPrivate->scaleY;
+        out->z = z;
+        out->invW = invW;
+        MSgGeomContextPrivate->gqVertexData.textureCoords[numUVs + i] = v->uv;
+    }
+    for (int i = 1; i + 1 < count; ++i) {
+        M3tTriSplit out;
+        int ids[3] = {0, i, i + 1};
+        for (int j = 0; j < 3; ++j) {
+            out.vertexIndices.indices[j] = numPoints + ids[j];
+            out.baseUVIndices.indices[j] = numUVs + ids[j];
+            out.shades[j] = poly[ids[j]].shade;
+        }
+        M3rDraw_Triangle(&out);
+    }
+    return;
+invalid:
+    if (rejected++ < 8)
+        UUrStartupMessage("[Switch clip] rejected invalid or overflowing environment polygon");
+}
+#endif
 
 UUtError
 MSrGeomContext_Method_Env_DrawGQList(
@@ -398,12 +535,16 @@ MSrGeomContext_Method_Env_DrawGQList(
 			if (clip_code[0/*1*/] & clip_code[1/*2*/] & clip_code[2/*3*/]) {
 			}
 			else if (clip_code[0/*1*/] | clip_code[1/*2*/] | clip_code[2/*3*/]) {
+#ifdef __SWITCH__
+                MSiSwitchClipTriangle(&tri, numPoints, numTextureCoords);
+#else
 				MSrEnv_Clip_Tri(
 					&tri,
 					clip_code[0/*1*/],
 					clip_code[1/*2*/],
 					clip_code[2/*3*/],
 					0);
+#endif
 			}
 			else {
 				M3rDraw_Triangle(&tri);
@@ -427,12 +568,16 @@ MSrGeomContext_Method_Env_DrawGQList(
 			if (clip_code[0/*3*/] & clip_code[2/*0*/] & clip_code[3/*1*/]) {
 			}
 			else if (clip_code[0/*3*/] | clip_code[2/*0*/] | clip_code[3/*1*/]) {
+#ifdef __SWITCH__
+                MSiSwitchClipTriangle(&tri, numPoints, numTextureCoords);
+#else
 				MSrEnv_Clip_Tri(
 					&tri,
 					clip_code[0/*3*/],
 					clip_code[2/*0*/],
 					clip_code[3/*1*/],
 					0);
+#endif
 			}
 			else {
 				M3rDraw_Triangle(&tri);
