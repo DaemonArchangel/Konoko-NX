@@ -40,7 +40,23 @@ int main(int argc, char **argv)
     int width = 0, height = 0;
     GLubyte pixel[4] = {0};
     logfile = fopen("sdmc:/switch/oni-gl-probe.log", "w");
-    report("Oni Horizon direct EGL desktop OpenGL probe v0.2\n");
+    report("Oni Horizon direct EGL desktop OpenGL probe v0.3\n");
+
+    /* Set the native buffer dimensions BEFORE EGL registers buffers. */
+    NWindow *window = nwindowGetDefault();
+    u32 native_width = 0, native_height = 0;
+    Result rc = nwindowGetDimensions(window, &native_width, &native_height);
+    report("Native window initial: %u x %u (rc=0x%x)\n",
+        (unsigned)native_width, (unsigned)native_height, (unsigned)rc);
+    rc = nwindowSetDimensions(window, 1280, 720);
+    if (R_FAILED(rc)) {
+        report("nwindowSetDimensions failed: 0x%x\n", (unsigned)rc);
+        goto cleanup;
+    }
+    rc = nwindowGetDimensions(window, &native_width, &native_height);
+    report("Native window configured: %u x %u (rc=0x%x)\n",
+        (unsigned)native_width, (unsigned)native_height, (unsigned)rc);
+    if (R_FAILED(rc) || native_width == 0 || native_height == 0) goto cleanup;
 
     display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (display == EGL_NO_DISPLAY || !eglInitialize(display, NULL, NULL)) {
@@ -66,7 +82,7 @@ int main(int argc, char **argv)
             (int)count, (unsigned)eglGetError());
         goto cleanup;
     }
-    surface = eglCreateWindowSurface(display, config, nwindowGetDefault(), NULL);
+    surface = eglCreateWindowSurface(display, config, window, NULL);
     if (surface == EGL_NO_SURFACE) {
         report("eglCreateWindowSurface failed: 0x%x\n", (unsigned)eglGetError());
         goto cleanup;
@@ -128,10 +144,15 @@ int main(int argc, char **argv)
         report("eglQuerySurface failed: 0x%x\n", (unsigned)eglGetError());
         goto cleanup;
     }
-    width = surface_width;
-    height = surface_height;
-    report("Drawable: %d x %d\n", width, height);
+    report("EGL drawable before draw: %d x %d\n", (int)surface_width, (int)surface_height);
+    /* Some EGL implementations report zero until the first buffer is acquired.
+       Use the explicitly configured native size in that case, then verify
+       actual framebuffer contents and report dimensions again after swapping. */
+    width = surface_width > 0 ? surface_width : (int)native_width;
+    height = surface_height > 0 ? surface_height : (int)native_height;
+    report("Viewport: %d x %d\n", width, height);
     if (width <= 0 || height <= 0) goto cleanup;
+    report("GL error before rendering: 0x%x\n", (unsigned)p_glGetError());
 
     p_glViewport(0, 0, width, height);
     p_glClearColor(0.03f, 0.05f, 0.12f, 1.0f);
@@ -162,6 +183,16 @@ int main(int argc, char **argv)
         report("eglSwapBuffers failed: 0x%x\n", (unsigned)eglGetError());
         result = 1;
         goto cleanup;
+    }
+
+    surface_width = 0;
+    surface_height = 0;
+    if (eglQuerySurface(display, surface, EGL_WIDTH, &surface_width) &&
+        eglQuerySurface(display, surface, EGL_HEIGHT, &surface_height)) {
+        report("EGL drawable after swap: %d x %d\n",
+            (int)surface_width, (int)surface_height);
+    } else {
+        report("Post-swap size query failed: 0x%x\n", (unsigned)eglGetError());
     }
 
     PadState pad;
