@@ -241,3 +241,15 @@ allocator adds a 320-byte class, preserving 64-byte alignment and the existing
 memory budget. This change is not yet hardware validated. Verify the particle
 warning disappears, and test effects and combat in later levels. No claim of
 full campaign compatibility, performance, or movie playback yet.
+
+### Comparative gameplay feedback
+
+For the hardware-tested e72b44c build, the tester compared training-level
+play with their existing PC Anniversary Edition installation. They reported
+matching lighting, textures, models, audio and gameplay features, no noticeable
+rendering problems or audio stutter, and subjectively smooth play near 60 FPS.
+This is a qualitative comparison, not a measured frame-rate benchmark or a
+pixel-exact comparison. The d4411be particle allocator build has not yet been
+hardware-tested. Prioritize campaign coverage, persistence and movie playback
+before optimizing the renderer; collect frame-time data before publishing FPS
+claims.
