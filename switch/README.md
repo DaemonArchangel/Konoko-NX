@@ -176,3 +176,19 @@ The build is for private development/testing only: FFmpeg package licensing
 and source provenance must be resolved before distributing a game binary.
 No full engine compilation or runtime success is claimed until CI and hardware
 logs confirm it. Cinematic playback is not implemented on Horizon yet.
+
+## Planned SD card layout (engine development build)
+
+```text
+sdmc:/switch/oni/
+  oni.nro
+  GameDataFolder/   (user-supplied retail files, never bundled)
+  startup.txt      (created by the engine, if startup logging succeeds)
+  persist.dat      (state file, when created)
+```
+
+The Switch entry point establishes this working directory before engine init.
+The data resolver accepts GameDataFolder or gamedata here and retains its
+existing content validation. State files resolve to the same directory.
+This path convention is implemented but still needs full-engine compilation
+and an on-device test. Do not copy the diagnostic over oni.nro.

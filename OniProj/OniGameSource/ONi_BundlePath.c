@@ -189,9 +189,18 @@ UUtError ONiBundlePath_ResolveGameDataFolder(BFtFileRef *outFolder)
 {
     UUrStartupMessage("[BundlePath] resolving game data folder");
 
+#ifdef __SWITCH__
+    // One predictable, writable SD directory, independent of hbmenu's cwd.
+    if (ONiBundlePath_TryCandidate("sdmc:/switch/oni/GameDataFolder", outFolder))
+        return UUcError_None;
+    if (ONiBundlePath_TryCandidate("sdmc:/switch/oni/gamedata", outFolder))
+        return UUcError_None;
+    UUrStartupMessage("[Switch] Place your original GameDataFolder in sdmc:/switch/oni/");
+#else
     if (ONiBundlePath_TryApplicationSupport(outFolder)) return UUcError_None;
     if (ONiBundlePath_TryBundleResources(outFolder))     return UUcError_None;
     if (ONiBundlePath_TryLegacySearch(outFolder))        return UUcError_None;
+#endif
 
     UUrStartupMessage("[BundlePath] all candidates failed; game data folder not found");
     return ONcError_NoDataFolder;
@@ -221,6 +230,11 @@ UUtError ONiBundlePath_ResolveStateFile(const char *filename, char *outPath, siz
         return UUcError_Generic;
     }
 
+#ifdef __SWITCH__
+    int n = snprintf(outPath, outPathSize, "sdmc:/switch/oni/%s", filename);
+    if (n < 0 || (size_t)n >= outPathSize) return UUcError_Generic;
+    return UUcError_None;
+#else
     // Strategy 1: cwd-relative if file already exists.
     int n = snprintf(outPath, outPathSize, "./%s", filename);
     if (n > 0 && (size_t)n < outPathSize && ONiBundlePath_FileExists(outPath)) {
@@ -256,4 +270,5 @@ UUtError ONiBundlePath_ResolveStateFile(const char *filename, char *outPath, siz
 
     UUrStartupMessage("[BundlePath] state file '%s' resolved to %s", filename, outPath);
     return UUcError_None;
+#endif
 }

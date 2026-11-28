@@ -13,6 +13,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>	// fmod, ONI_TICK_TRACE (issue #49)
+#ifdef __SWITCH__
+#include <errno.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #include "BFW.h"
 #include "BFW_Motoko.h"
@@ -1623,6 +1628,18 @@ main(
 {
 	UUtError	error;
 
+#ifdef __SWITCH__
+    // Establish the working directory before engine logging and config I/O.
+    if (mkdir("sdmc:/switch/oni", 0755) != 0 && errno != EEXIST) {
+        perror("[Switch] mkdir sdmc:/switch/oni");
+        return EXIT_FAILURE;
+    }
+    if (chdir("sdmc:/switch/oni") != 0) {
+        perror("[Switch] chdir sdmc:/switch/oni");
+        return EXIT_FAILURE;
+    }
+#endif
+
 #if defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Mac) && DEBUGGING // if Macintosh...
 	if (1) // take command line args if it is not a shipping version of the game
 #else // shift key reads in command line params
@@ -1634,5 +1651,9 @@ main(
 
 	error= ONiMain(argc, argv);
 
+#ifdef __SWITCH__
+    return error == UUcError_None ? EXIT_SUCCESS : EXIT_FAILURE;
+#else
 	return 0;
+#endif
 }
