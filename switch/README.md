@@ -53,3 +53,26 @@ function pointer alone is not proof of compatibility. No retail data is needed.
 
 The probe is intentionally separate from the desktop build. Its success would
 verify only the tested graphics calls, not all of Oni's renderer or the game.
+
+## Filesystem implementation notes
+
+The shared POSIX file manager now excludes the mmap path when compiled with
+`__SWITCH__` and reuses BFrFile_MapClassic via BFrFile_Map_Default. The
+classic helper also releases the file and allocated buffer on error. This is
+not a complete Horizon filesystem implementation: validate SD paths, file size
+limits, and memory pressure (particularly persistent level data) on hardware.
+Host mmap behavior is intentionally unchanged. No cross-build of the full
+engine has been attempted yet.
+
+## Dependency research
+
+- devkitPro's official examples use Mesa/Nouveau and EGL:
+  https://github.com/switchbrew/switch-examples/tree/master/graphics/opengl
+- FFmpeg is available as a Switch portlib; verify the installed headers,
+  version, static dependencies and supported decoders in the selected CI image:
+  https://docs.libretro.com/development/retroarch/compilation/switch-libnx/
+- OpenAL remains an unresolved dependency. Investigate native OpenAL Soft
+  builds with a Switch audio backend or SDL audio, rather than using a silent stub.
+- A separate newer Mesa port exists (not yet selected or tested):
+  https://github.com/danfromtico/mesa-switch/blob/main/docs/switch-opengl.rst
+  Keep the existing devkitPro Mesa stack as the initial test baseline.

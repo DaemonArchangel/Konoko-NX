@@ -819,7 +819,7 @@ BFrFile_MapClassic(
 {
 	UUtError		error;
 	BFtFile*		file;
-	char*			newMemory;
+	char*			newMemory = NULL;
 	UUtUns32		size;
 
 	UUmAssert(NULL != inFileRef);
@@ -840,7 +840,7 @@ BFrFile_MapClassic(
 	if (error) { return error; }
 
 	error = BFrFile_GetLength(file, &size);
-	UUmError_ReturnOnError(error);
+	if (error) goto fail;
 
 	if (size > inOffset) {
 		size -= inOffset;
@@ -854,11 +854,12 @@ BFrFile_MapClassic(
 		newMemory = UUrMemory_Block_New(size);
 		if(newMemory == NULL)
 		{
-			UUmError_ReturnOnError(UUcError_OutOfMemory);
+			error = UUcError_OutOfMemory;
+			goto fail;
 		}
 
 		error = BFrFile_ReadPos(file, inOffset, size, newMemory);
-		UUmError_ReturnOnError(error);
+		if (error) goto fail;
 	}
 
 	*outFile = file;
@@ -866,6 +867,11 @@ BFrFile_MapClassic(
 	*outSize = size;
 
 	return UUcError_None;
+
+fail:
+	if (newMemory != NULL) UUrMemory_Block_Delete(newMemory);
+	BFrFile_Close(file);
+	return error;
 }
 
 BFtFile *BFrFile_FOpen(char *inName, char *inMode)

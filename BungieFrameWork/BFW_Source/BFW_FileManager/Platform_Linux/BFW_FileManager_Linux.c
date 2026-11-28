@@ -12,7 +12,9 @@
 //#include <iostream.h>
 #include <dirent.h>
 #include <errno.h>
+#ifndef __SWITCH__
 #include <sys/mman.h>
+#endif
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -450,6 +452,11 @@ BFrFile_Map(
 	void				**outPtr,
 	UUtUns32			*outSize)
 {
+#ifdef __SWITCH__
+	// Horizon has no POSIX file-backed mmap. Preserve the writable private
+	// buffer semantics via the existing engine-owned buffered mapping.
+	return BFrFile_Map_Default(inFileRef, inOffset, outMappingRef, outPtr, outSize);
+#else
 	UUtError error = 0;
 	BFtFile *file = NULL;
 	int fd;
@@ -533,6 +540,7 @@ fail:
 	error = BFrFile_Map_Default(inFileRef, inOffset, outMappingRef, outPtr, outSize);
 
 	return error;
+#endif
 }
 
 void
