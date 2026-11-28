@@ -59,6 +59,20 @@ ONiPlatform_CreateWindow(
 		UUrStartupMessage("[Window] desktop mode failed: %s", SDL_GetError());
 		return UUcError_Generic;
 	}
+#ifdef __SWITCH__
+    // devkitPro SDL defaults to GLES. Set desktop compatibility before window
+    // creation, when SDL chooses the EGL configuration and binds the API.
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY) ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3) ||
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) ||
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1)) {
+        UUrStartupMessage("[Switch] SDL GL attributes failed: %s", SDL_GetError());
+        return UUcError_Generic;
+    }
+    desktopMode.w = 1280;
+    desktopMode.h = 720;
+#endif
 #ifdef __APPLE__
 	if (ONgCommandLine.useMetal) { renderer_flag = SDL_WINDOW_METAL; }
 	UUrStartupMessage("[Window] creating SDL window with %s flag (useMetal=%d)",

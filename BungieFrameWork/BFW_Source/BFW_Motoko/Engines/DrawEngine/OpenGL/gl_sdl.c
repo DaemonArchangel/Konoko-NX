@@ -14,6 +14,9 @@
 #include "gl_resolution_curate.h"
 
 #include "SDL2/SDL_pixels.h"
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 void M3rSetGamma(
 	float inGamma)
@@ -301,6 +304,18 @@ UUtBool gl_platform_initialize(
 		GLgGameWidth = gl->display_mode.width;
 		GLgGameHeight = gl->display_mode.height;
 		SDL_GL_GetDrawableSize(ONgPlatformData.gameWindow, &GLgViewportWidth, &GLgViewportHeight);
+#ifdef __SWITCH__
+        if (GLgViewportWidth <= 0 || GLgViewportHeight <= 0) {
+            u32 w = 0, h = 0;
+            if (R_SUCCEEDED(nwindowGetDimensions(nwindowGetDefault(), &w, &h)) && w && h) {
+                GLgViewportWidth = (int)w;
+                GLgViewportHeight = (int)h;
+            } else {
+                UUrStartupMessage("[Switch] Unable to determine drawable dimensions");
+                return UUcFalse;
+            }
+        }
+#endif
 	}
 
 	return success;

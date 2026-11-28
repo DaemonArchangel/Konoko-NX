@@ -1,8 +1,7 @@
 /* Asset-free test of the legacy desktop GL path used by Oni's renderer. */
 #include <switch.h>
+#include <SDL.h>
 #include <SDL_opengl.h>
-#include <EGL/egl.h>
-#include <EGL/eglext.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -23,96 +22,46 @@ static void report(const char *fmt, ...)
 }
 
 #define LOAD(ret, name, args) \
-    ret (APIENTRY *p_##name) args = (ret (APIENTRY *) args) eglGetProcAddress(#name); \
+    ret (APIENTRY *p_##name) args = (ret (APIENTRY *) args) SDL_GL_GetProcAddress(#name); \
     if (!p_##name) { report("Missing GL function: %s\n", #name); goto cleanup; }
 
 int main(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
-    EGLDisplay display = EGL_NO_DISPLAY;
-    EGLSurface surface = EGL_NO_SURFACE;
-    EGLContext context = EGL_NO_CONTEXT;
-    EGLConfig config;
-    EGLint count = 0;
-    EGLBoolean initialized = EGL_FALSE;
+    SDL_Window *window = NULL;
+    SDL_GLContext context = NULL;
+    SDL_GameController *controller = NULL;
     int result = 1;
     int width = 0, height = 0;
     GLubyte pixel[4] = {0};
     logfile = fopen("sdmc:/switch/oni-gl-probe.log", "w");
-    report("Oni Horizon direct EGL desktop OpenGL probe v0.3\n");
+    report("Oni Horizon SDL compatibility profile probe v0.4\n");
 
-    /* Set the native buffer dimensions BEFORE EGL registers buffers. */
-    NWindow *window = nwindowGetDefault();
-    u32 native_width = 0, native_height = 0;
-    Result rc = nwindowGetDimensions(window, &native_width, &native_height);
-    report("Native window initial: %u x %u (rc=0x%x)\n",
-        (unsigned)native_width, (unsigned)native_height, (unsigned)rc);
-    rc = nwindowSetDimensions(window, 1280, 720);
-    if (R_FAILED(rc)) {
-        report("nwindowSetDimensions failed: 0x%x\n", (unsigned)rc);
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0) {
+        report("SDL_Init failed: %s\n", SDL_GetError());
         goto cleanup;
     }
-    rc = nwindowGetDimensions(window, &native_width, &native_height);
-    report("Native window configured: %u x %u (rc=0x%x)\n",
-        (unsigned)native_width, (unsigned)native_height, (unsigned)rc);
-    if (R_FAILED(rc) || native_width == 0 || native_height == 0) goto cleanup;
-
-    display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if (display == EGL_NO_DISPLAY || !eglInitialize(display, NULL, NULL)) {
-        report("eglInitialize failed: 0x%x\n", (unsigned)eglGetError());
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY) ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3) ||
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) ||
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1)) {
+        report("SDL_GL_SetAttribute failed: %s\n", SDL_GetError());
         goto cleanup;
     }
-    initialized = EGL_TRUE;
-    const char *apis = eglQueryString(display, EGL_CLIENT_APIS);
-    report("EGL_CLIENT_APIS: %s\n", apis ? apis : "(null)");
-    if (!eglBindAPI(EGL_OPENGL_API)) {
-        report("eglBindAPI desktop GL failed: 0x%x\n", (unsigned)eglGetError());
+    window = SDL_CreateWindow("Oni SDL GL probe", SDL_WINDOWPOS_UNDEFINED,
+        SDL_WINDOWPOS_UNDEFINED, 1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN);
+    if (!window) {
+        report("SDL_CreateWindow failed: %s\n", SDL_GetError());
         goto cleanup;
     }
-    const EGLint config_attrs[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
-        EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24,
-        EGL_NONE
-    };
-    if (!eglChooseConfig(display, config_attrs, &config, 1, &count) || count == 0) {
-        report("No desktop GL window config; count=%d EGL error=0x%x\n",
-            (int)count, (unsigned)eglGetError());
+    context = SDL_GL_CreateContext(window);
+    if (!context || SDL_GL_MakeCurrent(window, context) != 0) {
+        report("SDL GL context failed: %s\n", SDL_GetError());
         goto cleanup;
     }
-    surface = eglCreateWindowSurface(display, config, window, NULL);
-    if (surface == EGL_NO_SURFACE) {
-        report("eglCreateWindowSurface failed: 0x%x\n", (unsigned)eglGetError());
-        goto cleanup;
-    }
-    /* A pre-3.2 context request does not take a profile mask. */
-    const EGLint legacy_attrs[] = {
-        EGL_CONTEXT_MAJOR_VERSION_KHR, 2,
-        EGL_CONTEXT_MINOR_VERSION_KHR, 1,
-        EGL_NONE
-    };
-    const EGLint compat_attrs[] = {
-        EGL_CONTEXT_MAJOR_VERSION_KHR, 3,
-        EGL_CONTEXT_MINOR_VERSION_KHR, 3,
-        EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT_KHR,
-        EGL_NONE
-    };
-    context = eglCreateContext(display, config, EGL_NO_CONTEXT, legacy_attrs);
-    if (context == EGL_NO_CONTEXT) {
-        report("Desktop GL 2.1 request failed: 0x%x; trying 3.3 compatibility\n",
-            (unsigned)eglGetError());
-        context = eglCreateContext(display, config, EGL_NO_CONTEXT, compat_attrs);
-    }
-    if (context == EGL_NO_CONTEXT) {
-        report("Compatibility context failed: 0x%x\n", (unsigned)eglGetError());
-        goto cleanup;
-    }
-    if (!eglMakeCurrent(display, surface, surface, context)) {
-        report("eglMakeCurrent failed: 0x%x\n", (unsigned)eglGetError());
-        goto cleanup;
-    }
+    report("SDL video driver: %s; joysticks: %d\n", SDL_GetCurrentVideoDriver(), SDL_NumJoysticks());
 
     LOAD(const GLubyte *, glGetString, (GLenum))
     LOAD(GLenum, glGetError, (void))
@@ -135,23 +84,18 @@ int main(int argc, char **argv)
         renderer ? (const char *)renderer : "(null)");
     if (!version || !renderer) goto cleanup;
     if (strncmp((const char *)version, "OpenGL ES", 9) == 0) {
-        report("FAIL: EGL returned ES instead of desktop GL\n");
+        report("FAIL: SDL returned ES instead of desktop GL\n");
         goto cleanup;
     }
-    EGLint surface_width = 0, surface_height = 0;
-    if (!eglQuerySurface(display, surface, EGL_WIDTH, &surface_width) ||
-        !eglQuerySurface(display, surface, EGL_HEIGHT, &surface_height)) {
-        report("eglQuerySurface failed: 0x%x\n", (unsigned)eglGetError());
-        goto cleanup;
+    SDL_GL_GetDrawableSize(window, &width, &height);
+    report("SDL drawable: %d x %d\n", width, height);
+    if (width <= 0 || height <= 0) {
+        u32 w = 0, h = 0;
+        Result rc = nwindowGetDimensions(nwindowGetDefault(), &w, &h);
+        if (R_FAILED(rc) || !w || !h) goto cleanup;
+        width = (int)w; height = (int)h;
     }
-    report("EGL drawable before draw: %d x %d\n", (int)surface_width, (int)surface_height);
-    /* Some EGL implementations report zero until the first buffer is acquired.
-       Use the explicitly configured native size in that case, then verify
-       actual framebuffer contents and report dimensions again after swapping. */
-    width = surface_width > 0 ? surface_width : (int)native_width;
-    height = surface_height > 0 ? surface_height : (int)native_height;
     report("Viewport: %d x %d\n", width, height);
-    if (width <= 0 || height <= 0) goto cleanup;
     report("GL error before rendering: 0x%x\n", (unsigned)p_glGetError());
 
     p_glViewport(0, 0, width, height);
@@ -179,26 +123,23 @@ int main(int argc, char **argv)
         report("PASS: legacy desktop GL triangle and readback.\n");
     }
     report("Press + to exit.\n");
-    if (!eglSwapBuffers(display, surface)) {
-        report("eglSwapBuffers failed: 0x%x\n", (unsigned)eglGetError());
-        result = 1;
-        goto cleanup;
-    }
+    SDL_GL_SwapWindow(window);
+    report("Frame swap returned.\n");
 
-    surface_width = 0;
-    surface_height = 0;
-    if (eglQuerySurface(display, surface, EGL_WIDTH, &surface_width) &&
-        eglQuerySurface(display, surface, EGL_HEIGHT, &surface_height)) {
-        report("EGL drawable after swap: %d x %d\n",
-            (int)surface_width, (int)surface_height);
-    } else {
-        report("Post-swap size query failed: 0x%x\n", (unsigned)eglGetError());
+    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+        report("Joystick %d: %s; mapped=%d\n", i, SDL_JoystickNameForIndex(i), SDL_IsGameController(i));
+        if (!controller && SDL_IsGameController(i)) controller = SDL_GameControllerOpen(i);
     }
-
     PadState pad;
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
     while (appletMainLoop()) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT) goto cleanup;
+            if (event.type == SDL_CONTROLLERBUTTONDOWN)
+                report("SDL controller button: %u\n", (unsigned)event.cbutton.button);
+        }
         padUpdate(&pad);
         if (padGetButtonsDown(&pad) & HidNpadButton_Plus) break;
         svcSleepThread(16000000ULL);
@@ -206,12 +147,10 @@ int main(int argc, char **argv)
 
 cleanup:
     if (result) report("Probe failed; see preceding diagnostics.\n");
-    if (initialized) {
-        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-        if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
-        if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
-        eglTerminate(display);
-    }
+    if (controller) SDL_GameControllerClose(controller);
+    if (context) SDL_GL_DeleteContext(context);
+    if (window) SDL_DestroyWindow(window);
+    SDL_Quit();
     if (logfile) fclose(logfile);
     return result;
 }
