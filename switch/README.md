@@ -130,3 +130,32 @@ https://github.com/switchbrew/switch-examples/tree/master/graphics/opengl/dynami
 
 Hardware confirmation of fixed-function drawing and presentation is still
 required. The desktop compatibility context alone is not a renderer test.
+
+## First successful hardware rendering (v0.3)
+
+User-confirmed on Switch OLED in hbmenu application mode: visible red triangle,
+1280x720 viewport, Mesa 20.1.0-rc3 desktop OpenGL 4.3 Compatibility Profile,
+NV120, GL_NO_ERROR, center RGBA 255 0 0 255. EGL reports 0x0 both before and
+after the swap; libnx window dimensions are authoritative for this test.
+The standalone direct-EGL diagnostic is preserved at commit 5197034828429d9c87e3dadfaef309a4dd5af9f6.
+
+## v0.4: SDL integration experiment
+
+The devkitPro SDL2 2.28.5 patch sets the default GL profile to ES 2.0.
+SDL's EGL configuration selects EGL_OPENGL_API and EGL_OPENGL_BIT when the
+profile is not ES. Set SDL_GL_CONTEXT_PROFILE_COMPATIBILITY and request 3.3
+before creating the window. The engine SDL startup now requests those same
+attributes on Switch only, with an initial 1280x720 window and native-size
+fallback in gl_sdl.c. These engine changes are not full-engine compiled yet.
+
+The new probe tests SDL-owned desktop GL creation, the same triangle and
+pixel readback, and SDL controller detection/button events. Press A/B/X/Y
+and then + to exit; retrieve the log. If SDL fails, retain direct EGL as the
+validated graphics path and investigate SDL input without a second window.
+
+Sources:
+- https://github.com/devkitPro/pacman-packages/blob/master/switch/SDL2/SDL2-2.28.5.patch
+- https://github.com/libsdl-org/SDL/blob/release-2.28.5/src/video/SDL_egl.c
+
+No retail assets included. Hardware validation of the complete renderer,
+resolution changes, audio/video, input and full engine cross-build remains.
