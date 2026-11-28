@@ -45,6 +45,11 @@ static boolean set_display_settings(
 	int height,
 	int depth)
 {
+#ifdef __SWITCH__
+    // Keep the already-created 720p window. SDL's Switch desktop mode is
+    // 1920x1080 even in handheld mode; FULLSCREEN_DESKTOP can resize it.
+    return (width == 1280 && height == 720 && depth == 32);
+#else
 	UUtBool success= UUcFalse;
 	SDL_DisplayMode desired_display_mode, current_display_mode;
 
@@ -90,6 +95,7 @@ static boolean set_display_settings(
 	}
 
 	return success;
+#endif
 }
 
 /*
@@ -383,6 +389,9 @@ UUtBool gl_platform_initialize(
                 return UUcFalse;
             }
         }
+        int ww = 0, wh = 0;
+        SDL_GetWindowSize(ONgPlatformData.gameWindow, &ww, &wh);
+        UUrStartupMessage("[Switch] game=%dx%d drawable=%dx%d window=%dx%d", GLgGameWidth, GLgGameHeight, GLgViewportWidth, GLgViewportHeight, ww, wh);
 #endif
 	}
 
@@ -431,6 +440,13 @@ void gl_matrox_display_back_buffer(
 int gl_enumerate_valid_display_modes(
 	M3tDisplayMode display_mode_list[M3cMaxDisplayModes])
 {
+#ifdef __SWITCH__
+    display_mode_list[0].width = 1280;
+    display_mode_list[0].height = 720;
+    display_mode_list[0].bitDepth = 32;
+    display_mode_list[0].platformData = 0;
+    return 1;
+#else
 	static const M3tDisplayMode fallback_list[] = {
 			{640, 480, 32, 0}, {800, 600, 32, 0}, {1024, 768, 32, 0},
 			{1152, 864, 32, 0}, {1600, 1200, 32, 0}, {1920, 1080, 32, 0}};
@@ -497,6 +513,7 @@ int gl_enumerate_valid_display_modes(
 		display_mode_list[i].platformData = 0;
 	}
 	return curated;
+#endif
 }
 
 #endif

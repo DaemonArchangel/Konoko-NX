@@ -190,9 +190,85 @@ void LIrGamepad_GetData(LItAction *outAction)
 	}
 }
 
+#ifdef __SWITCH__
+static UUtBool LIgMenuActive = UUcFalse;
+static float LIgMenuX, LIgMenuY;
+static int LIgMenuClick, LIgMenuBack;
+static Uint32 LIgMenuTicks;
+
+void LIrGamepad_ResetMenu(void)
+{
+    LIgMenuActive = UUcFalse;
+}
+
+UUtBool LIrGamepad_GetMenuMouse(IMtPoint2D *where, UUtUns32 *modifiers)
+{
+    if (!LIgMenuActive || !LIgPad) return UUcFalse;
+    where->x = (UUtInt16)LIgMenuX;
+    where->y = (UUtInt16)LIgMenuY;
+    *modifiers = LIgMenuClick ? LIcMouseState_LButtonDown : 0;
+    return UUcTrue;
+}
+#endif
+
 void LIrGamepad_PumpMenuEvents(void)
 {
-	// Task 5.
+#ifdef __SWITCH__
+    extern int GLgGameWidth, GLgGameHeight;
+    if (!LIgPad || GLgGameWidth <= 0 || GLgGameHeight <= 0) {
+        LIrGamepad_ResetMenu();
+        return;
+    }
+    // Menu controls are independent of gameplay bindings.
+    // Physical Switch A is SDL B (east), physical B is SDL A (south).
+    int click = SDL_GameControllerGetButton(LIgPad, SDL_CONTROLLER_BUTTON_B);
+    int back = SDL_GameControllerGetButton(LIgPad, SDL_CONTROLLER_BUTTON_A);
+    Uint32 now = SDL_GetTicks();
+    if (!LIgMenuActive) {
+        LIgMenuActive = UUcTrue;
+        LIgMenuX = GLgGameWidth * 0.5f;
+        LIgMenuY = GLgGameHeight * 0.5f;
+        LIgMenuTicks = now;
+        // Ignore held buttons from gameplay until released.
+        LIgMenuClick = click;
+        LIgMenuBack = back;
+        UUrStartupMessage("[Switch] controller menu cursor active");
+        return;
+    }
+    Uint32 elapsed = now - LIgMenuTicks;
+    LIgMenuTicks = now;
+    if (elapsed > 50) elapsed = 50;
+    float dx = SDL_GameControllerGetAxis(LIgPad, SDL_CONTROLLER_AXIS_LEFTX) / 32768.0f;
+    float dy = SDL_GameControllerGetAxis(LIgPad, SDL_CONTROLLER_AXIS_LEFTY) / 32768.0f;
+    if (dx > -0.18f && dx < 0.18f) dx = 0;
+    if (dy > -0.18f && dy < 0.18f) dy = 0;
+    if (SDL_GameControllerGetButton(LIgPad, SDL_CONTROLLER_BUTTON_DPAD_LEFT)) dx = -1;
+    if (SDL_GameControllerGetButton(LIgPad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) dx = 1;
+    if (SDL_GameControllerGetButton(LIgPad, SDL_CONTROLLER_BUTTON_DPAD_UP)) dy = -1;
+    if (SDL_GameControllerGetButton(LIgPad, SDL_CONTROLLER_BUTTON_DPAD_DOWN)) dy = 1;
+    IMtPoint2D before = { (UUtInt16)LIgMenuX, (UUtInt16)LIgMenuY };
+    LIgMenuX += dx * elapsed * 0.65f;
+    LIgMenuY += dy * elapsed * 0.65f;
+    if (LIgMenuX < 0) LIgMenuX = 0;
+    if (LIgMenuY < 0) LIgMenuY = 0;
+    if (LIgMenuX >= GLgGameWidth) LIgMenuX = GLgGameWidth - 1;
+    if (LIgMenuY >= GLgGameHeight) LIgMenuY = GLgGameHeight - 1;
+    IMtPoint2D where = { (UUtInt16)LIgMenuX, (UUtInt16)LIgMenuY };
+    UUtUns32 modifiers = click ? LIcMouseState_LButtonDown : 0;
+    if (where.x != before.x || where.y != before.y)
+        LIrInputEvent_Add(LIcInputEvent_MouseMove, &where, 0, modifiers);
+    if (click != LIgMenuClick) {
+        LIrInputEvent_Add(click ? LIcInputEvent_LMouseDown : LIcInputEvent_LMouseUp,
+                          &where, 0, modifiers);
+        UUrStartupMessage("[Switch] menu click %s at %d,%d", click ? "down" : "up", where.x, where.y);
+    }
+    if (back && !LIgMenuBack)
+        LIrInputEvent_Add(LIcInputEvent_KeyDown, NULL, LIcKeyCode_Escape, 0);
+    LIgMenuClick = click;
+    LIgMenuBack = back;
+#else
+    // Task 5.
+#endif
 }
 
 void LIrGamepad_BindDefaults(void)

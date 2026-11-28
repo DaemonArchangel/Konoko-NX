@@ -713,6 +713,10 @@ LIrPlatform_InputEvent_GetMouse(
 		int x, y, winW, winH;
 		extern int GLgGameWidth, GLgGameHeight;
 
+#ifdef __SWITCH__
+        if (LIrGamepad_GetMenuMouse(&outInputEvent->where, &outInputEvent->modifiers))
+            return;
+#endif
 		Uint32 buttons = SDL_GetMouseState(&x, &y);
 		SDL_GetWindowSize(LIgWindow, &winW, &winH);
 		if (winW > 0 && winH > 0) {
@@ -836,6 +840,10 @@ LIrPlatform_Update(
 	while (1)
 	{
 		if (!SDL_PollEvent(&event)) {
+#ifdef __SWITCH__
+            if (inMode == LIcMode_Normal) LIrGamepad_PumpMenuEvents();
+            else LIrGamepad_ResetMenu();
+#endif
 			return UUcFalse;
 		}
 

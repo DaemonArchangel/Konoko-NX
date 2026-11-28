@@ -205,3 +205,18 @@ a retained read/write mapping handle may prevent reopening. Switch mappings
 now open read-only and close the handle after reading, preserving the heap copy.
 The cause remains a hypothesis until hardware testing. Added path/errno and
 map-size logs and sdmc:/ absolute-path support.
+
+## First main menu boot (OLED)
+
+Build 3151422 loaded level zero (.dat 12130153 bytes, .raw 160165194 bytes,
+30527 instances), initialized legacy GL dispatch, and reached the out-of-game
+UI. User confirmed visible Anniversary Edition menu and audible menu music.
+Menu was clipped/off-center and controller buttons did not navigate it.
+The existing SDL menu pump was a stub; implement a Switch-only virtual cursor
+with left stick or D-pad movement, east face button (physical A) click, south
+face button (physical B) escape. Gameplay key bindings remain unchanged.
+Restrict initial display mode to 1280x720 32-bit and avoid desktop SDL resize/
+fullscreen mode transitions; log engine, window and drawable dimensions.
+720p is an initial handheld baseline, not a final docked mode implementation.
+Particle warnings include a 268-byte class exceeding the 256-byte allocator
+class, and missing emitter references. Investigate separately before gameplay.

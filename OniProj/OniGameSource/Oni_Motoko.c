@@ -398,6 +398,12 @@ ONrMotoko_Initialize(
 			}
 		}
 
+#ifdef __SWITCH__
+        resolution.width = 1280;
+        resolution.height = 720;
+        resolution.bitDepth = 32;
+        M3gResolutionSwitch = UUcFalse;
+#endif
 		set_resolution = ONrMotoko_SetResolution_Internal(&resolution);
 
 		if (!set_resolution) {

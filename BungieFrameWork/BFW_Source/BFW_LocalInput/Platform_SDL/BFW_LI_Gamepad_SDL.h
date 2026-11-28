@@ -12,6 +12,10 @@ UUtBool  LIrGamepad_Present(void);
 void     LIrGamepad_HandleSDLEvent(const SDL_Event *inEvent);  // hot-plug
 void     LIrGamepad_GetData(LItAction *outAction);             // game-mode poll
 void     LIrGamepad_PumpMenuEvents(void);                      // normal-mode cursor
+#ifdef __SWITCH__
+void LIrGamepad_ResetMenu(void);
+UUtBool LIrGamepad_GetMenuMouse(IMtPoint2D *where, UUtUns32 *modifiers);
+#endif
 void     LIrGamepad_BindDefaults(void);                        // default pad bindings
 void     LIrGamepad_Rumble(float inStrength01, UUtUns32 inDurationMS);
 
