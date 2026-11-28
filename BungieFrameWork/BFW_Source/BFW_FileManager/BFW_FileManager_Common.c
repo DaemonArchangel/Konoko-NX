@@ -675,7 +675,11 @@ BFrPath_IsAbsolute(
 	return UUcTrue;
     #endif
 #elif UUmPlatform == UUmPlatform_Linux
+#ifdef __SWITCH__
+    return inPath[0] == '/' || strncmp(inPath, "sdmc:/", 6) == 0;
+#else
 	return inPath[0] == '/';
+#endif
 #else
         #error What does this filesystem look like?
 #endif
@@ -834,9 +838,14 @@ BFrFile_MapClassic(
 		return BFcError_FileNotFound;
 	}
 
+#ifdef __SWITCH__
+    // Private heap copy; no writeback. fsdev stat opens a second read handle.
+    error = BFrFile_Open(inFileRef, "r", &file);
+#else
 	// to mirror the behavior of windows, try "rw" then "r"
 	error = BFrFile_Open(inFileRef, "rw", &file);
 	if (UUcError_None != error) { error = BFrFile_Open(inFileRef, "r", &file); }
+#endif
 	if (error) { return error; }
 
 	error = BFrFile_GetLength(file, &size);

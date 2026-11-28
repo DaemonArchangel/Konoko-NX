@@ -1717,11 +1717,9 @@ TMiGame_InstanceFile_New_FromFileRef(
 
 			error = TMrUtility_DataRef_To_BinaryRef(inInstanceFileRef, &rawFileRef, "raw");
 			if (error != UUcError_None) {
-				/* The .dat's own leaf failed the file layer's 31-char cap
-				   while being duplicated (#111, #112). Release what this
-				   call mapped so the caller can skip the file cleanly. */
-				UUrStartupMessage("[tm] could not derive the .raw name for '%s' (file name too long?)",
-					BFrFileRef_GetLeafName(inInstanceFileRef));
+				/* Duplication or companion path construction failed. */
+            UUrStartupMessage("[tm] could not derive the .raw name for '%s' (error=0x%x)",
+                BFrFileRef_GetFullPath(inInstanceFileRef), (unsigned)error);
 				BFrFile_UnMap(newInstanceFile->mapping);
 				UUrMemory_Block_Delete(newInstanceFile);
 				UUmError_ReturnOnError(error);

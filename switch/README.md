@@ -192,3 +192,16 @@ The data resolver accepts GameDataFolder or gamedata here and retains its
 existing content validation. State files resolve to the same directory.
 This path convention is implemented but still needs full-engine compilation
 and an on-device test. Do not copy the diagnostic over oni.nro.
+
+## First full-engine OLED hardware run
+
+Build 944a743 initialized SDL, controller, OpenAL device/context, template
+registration, physics, animation, scripting, AI and window manager. It found
+retail level data on SD but returned error 0x0301 (BFcError_FileNotFound) while
+duplicating the buffered level0_Final.dat reference to derive its raw companion.
+This occurs before drawing setup. The previous log incorrectly suggested a
+long filename. libnx fsdev_stat opens a read handle to obtain file metadata;
+a retained read/write mapping handle may prevent reopening. Switch mappings
+now open read-only and close the handle after reading, preserving the heap copy.
+The cause remains a hypothesis until hardware testing. Added path/errno and
+map-size logs and sdmc:/ absolute-path support.

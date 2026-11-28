@@ -136,6 +136,10 @@ BFrFileRef_Set(
 
 	if(BFiFileRef_PathNameExists(mungedName) == UUcFalse)
 	{
+#ifdef __SWITCH__
+        int saved_errno = errno;
+        UUrStartupMessage("[file-ref] access failed: '%s' (errno=%d)", mungedName, saved_errno);
+#endif
 		return BFcError_FileNotFound;
 	}
 
@@ -427,6 +431,12 @@ BFrFile_Map_Default(
 		goto fail;
 	}
 
+#ifdef __SWITCH__
+    // The heap copy owns all bytes; release the SD handle immediately.
+    BFrFile_Close(file);
+    file = NULL;
+    UUrStartupMessage("[file-map] buffered '%s' (%u bytes)", inFileRef->name, (unsigned)size);
+#endif
 	UUrString_Copy(mappingRef->name, inFileRef->name, BFcMaxPathLength);
 	mappingRef->mmapped = UUcFalse;
 	mappingRef->file = file;
@@ -555,7 +565,7 @@ BFrFile_UnMap(
 			UUrMemory_Block_Delete(inMapping->ptr);
 		}
 	}
-	BFrFile_Close(inMapping->file);
+	if (inMapping->file != NULL) BFrFile_Close(inMapping->file);
 
 	UUrMemory_Block_Delete(inMapping);
 }
