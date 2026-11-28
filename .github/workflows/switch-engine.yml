@@ -22,7 +22,18 @@ jobs:
       - name: Install Switch dependencies
         shell: bash
         run: |
-          dkp-pacman -Sy --noconfirm --needed switch-openal-soft switch-ffmpeg
+          # The pinned container may already include these portlibs.
+          # Avoid an unnecessary repository refresh (the runner received HTTP 403).
+          missing=()
+          for pkg in switch-openal-soft switch-ffmpeg; do
+            if ! dkp-pacman -Q "$pkg"; then
+              missing+=("$pkg")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            dkp-pacman -S --noconfirm --needed "${missing[@]}" ||
+              dkp-pacman -Sy --noconfirm --needed "${missing[@]}"
+          fi
           command -v cmake || (apt-get update && apt-get install -y cmake)
       - name: Configure engine
         shell: bash
