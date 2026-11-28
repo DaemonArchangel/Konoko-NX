@@ -220,3 +220,24 @@ fullscreen mode transitions; log engine, window and drawable dimensions.
 720p is an initial handheld baseline, not a final docked mode implementation.
 Particle warnings include a 268-byte class exceeding the 256-byte allocator
 class, and missing emitter references. Investigate separately before gameplay.
+
+## First successful gameplay baseline (2026-11-28)
+
+Commit e72b44c59c58f5bfeb3cc57168e9ab7713c55a06, CI run 46197698783,
+was tested on Switch OLED. The user confirmed correctly scaled menus,
+controller navigation, music, and completion of the training level with
+combos, throws, kicks, punches, dashes, slides and jump flips. Screenshots
+show the training environment, Konoko, Shinatama portrait and subtitles.
+Startup log confirms 1280x720 game/window/drawable, successful level1 load
+(1528 instances), main script result 0 and entry into the gameplay loop.
+User reports persist.dat was created; restart/restore remains unverified.
+Retain this tested commit as a fallback while developing the next fixes.
+
+Known issues: debugger log rejects w10_sni_p01 (268 bytes versus 256 limit)
+and contains 393 missing-instance messages (including furniture and lights).
+Missing data versus lookup compatibility is not established; compare with the
+same data on upstream desktop before changing asset lookup. The Switch-only
+allocator adds a 320-byte class, preserving 64-byte alignment and the existing
+memory budget. This change is not yet hardware validated. Verify the particle
+warning disappears, and test effects and combat in later levels. No claim of
+full campaign compatibility, performance, or movie playback yet.

@@ -65,7 +65,12 @@ UUtUns32 P3gPhysicsCount;
 #define P3cAvoidWalls_CheckCollisionMinInterval		0.2f
 
 // particles are allocated in a number of different 'size classes'.
+#ifdef __SWITCH__
+// Keep every class a multiple of 64: particle references encode aligned offsets.
+UUtUns16 P3gParticleSizeClass[P3cMemory_ParticleSizeClasses] = {64, 128, 192, 256, 320};
+#else
 UUtUns16 P3gParticleSizeClass[P3cMemory_ParticleSizeClasses] = {64, 128, 192, 256};
+#endif
 
 
 size_t P3gOptionalVarSize[P3cNumParticleOptionalVars] = {sizeof(M3tVector3D),			// velocity

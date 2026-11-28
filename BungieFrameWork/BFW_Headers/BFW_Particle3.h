@@ -2198,7 +2198,12 @@ struct P3tParticleClass {
 #define P3cMemory_BlockSize						50000
 
 // the number of particle size classes and their values
-#define P3cMemory_ParticleSizeClasses			4
+#ifdef __SWITCH__
+// ARM64 runtime particle headers can exceed the original 256-byte cap.
+#define P3cMemory_ParticleSizeClasses           5
+#else
+#define P3cMemory_ParticleSizeClasses           4
+#endif
 extern UUtUns16 P3gParticleSizeClass[P3cMemory_ParticleSizeClasses];
 
 typedef struct P3tSizeClassInfo {
