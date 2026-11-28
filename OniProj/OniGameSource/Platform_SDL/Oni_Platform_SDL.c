@@ -48,14 +48,17 @@ FILE*		ONgErrorFile = NULL;
 // ======================================================================
 
 // ----------------------------------------------------------------------
-static void
+static UUtError
 ONiPlatform_CreateWindow(
 	ONtPlatformData		*ioPlatformData)
 {
 	//FIXME: displayIndex
 	SDL_DisplayMode desktopMode;
 	Uint32 renderer_flag = SDL_WINDOW_OPENGL;
-	SDL_GetDesktopDisplayMode(0, &desktopMode);
+	if (SDL_GetDesktopDisplayMode(0, &desktopMode) != 0) {
+		UUrStartupMessage("[Window] desktop mode failed: %s", SDL_GetError());
+		return UUcError_Generic;
+	}
 #ifdef __APPLE__
 	if (ONgCommandLine.useMetal) { renderer_flag = SDL_WINDOW_METAL; }
 	UUrStartupMessage("[Window] creating SDL window with %s flag (useMetal=%d)",
@@ -66,8 +69,10 @@ ONiPlatform_CreateWindow(
 
 	if (!ioPlatformData->gameWindow)
 	{
-		// error here
+		UUrStartupMessage("[Window] SDL_CreateWindow failed: %s", SDL_GetError());
+		return UUcError_Generic;
 	}
+	return UUcError_None;
 }
 
 
@@ -113,7 +118,13 @@ ONiInstallCrashHandlers(void)
 UUtError ONrPlatform_Initialize(
 	ONtPlatformData			*outPlatformData)
 {
-	SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER);
+	UUtError error;
+	outPlatformData->gameWindow = NULL;
+	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0) {
+		UUrStartupMessage("[Window] SDL_Init failed: %s", SDL_GetError());
+		SDL_Quit();
+		return UUcError_Generic;
+	}
 
 	// SDL2 enables text-input mode at video init, and while it's active the
 	// macOS backend routes every keyDown through the Cocoa text system
@@ -134,9 +145,13 @@ UUtError ONrPlatform_Initialize(
 		}
 	}
 
-	ONiInstallCrashHandlers();
+	error = ONiPlatform_CreateWindow(outPlatformData);
+	if (error != UUcError_None) {
+		SDL_Quit();
+		return error;
+	}
 
-	ONiPlatform_CreateWindow(outPlatformData);
+	ONiInstallCrashHandlers();
 
 	SDL_ShowCursor(SDL_FALSE);
 

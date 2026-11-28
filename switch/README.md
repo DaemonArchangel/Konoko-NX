@@ -1,0 +1,55 @@
+# Nintendo Switch (Horizon OS) development
+
+Status: initial diagnostic, **not a playable game build**. No hardware or cross-build
+validation has been performed yet. The target is native AArch64 homebrew on the
+original Switch family (original, Lite, OLED); retail data is user-provided.
+
+## Milestone 1: prove the graphics stack
+
+Install devkitPro's Switch toolchain and SDL/Mesa portlibs (using the devkitPro
+pacman executable for your host):
+
+```sh
+dkp-pacman -S switch-dev switch-sdl2 switch-mesa
+make -C switch/probe
+```
+
+The Makefile follows the Switch SDL2 example's switch_rules and sdl2-config
+conventions: https://github.com/switchbrew/switch-examples/tree/master/graphics/sdl2/sdl2-simple
+
+Copy the resulting `switch/probe/oni-gl-probe.nro` to `sdmc:/switch/`, launch
+from hbmenu (prefer title takeover for full application memory), and look for a
+red triangle on a dark background. Press + to exit. Retrieve
+`sdmc:/switch/oni-gl-probe.log` even on failure. The probe requests desktop GL
+2.1 and checks actual fixed-function drawing via pixel readback; a non-null
+function pointer alone is not proof of compatibility. No retail data is needed.
+
+## Source audit and next work
+
+- `OniProj/OniGameSource/Platform_SDL/Oni_Platform_SDL.c` owns SDL initialization
+  and the window. It now reports initialization failures instead of continuing
+  with a null window. Existing SDL gamepad logic is a reuse candidate.
+- `.../DrawEngine/OpenGL/gl_sdl.c` owns context creation and buffer swaps;
+  `gl_geometry_draw_method.c` uses immediate-mode desktop GL, including
+  glBegin/glEnd, glColor4ub, glTexCoord4f and glVertex3f. A core-only or GLES
+  context is not a drop-in substitute. Probe results decide whether to reuse
+  this path or implement a shader-based compatibility renderer.
+- `BungieFrameWork/BFW_Headers/BFW.h` currently recognizes Linux, macOS and
+  Windows only. Introduce Horizon identification and audit each OS-dependent
+  conditional, rather than pretending Horizon is Linux globally.
+- `BungieFrameWork/BFW_Source/BFW_FileManager/Platform_Linux/BFW_FileManager_Linux.c`
+  uses POSIX mmap. Audit mapping lifetime, alignment, and memory cost; implement
+  a Horizon backend before loading retail level data.
+- Root CMake and `OniProj/OniCMakeProjs/OniProj/CMakeLists.txt` need a dedicated
+  cross-compile target and dependency discovery without host library leakage.
+  Current SDL target links OpenGL, SDL2, OpenAL, libavcodec and libavutil.
+  Confirm Switch-compatible builds; do not link host libraries.
+- macOS cinematic playback lives in `Oni_Cinematic_macOS.mm` and uses
+  AVFoundation. Preserve intro/outro playback with a portable decoder and
+  audio/video synchronization; existing in-engine cutscenes remain separate.
+  Do not ship the macOS repository's movie assets in a Switch package.
+- Add applet lifecycle handling, SD paths, logging, controller testing,
+  NACP/NRO packaging and CI. Validate handheld and docked modes before release.
+
+The probe is intentionally separate from the desktop build. Its success would
+verify only the tested graphics calls, not all of Oni's renderer or the game.
