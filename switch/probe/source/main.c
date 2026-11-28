@@ -114,7 +114,7 @@ int main(int argc, char **argv)
     PadState pad;
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
-    while (aptMainLoop()) {
+    while (appletMainLoop()) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) goto cleanup;
