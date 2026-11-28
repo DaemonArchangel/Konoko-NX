@@ -9,11 +9,11 @@ TARGET := oni-gl-probe
 BUILD := build
 APP_TITLE := Oni OpenGL Probe
 APP_AUTHOR := OniARM64 contributors
-APP_VERSION := 0.1.0
+APP_VERSION := 0.2.0
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS := -g -Wall -Wextra -O2 -ffunction-sections $(ARCH) -D__SWITCH__ $(INCLUDE) `sdl2-config --cflags`
 LDFLAGS = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-LIBS := `sdl2-config --libs` -lm
+LIBS := -lEGL -lglapi -ldrm_nouveau -lstdc++ -lm -lnx
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
