@@ -44,7 +44,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 	add_compile_options($<$<COMPILE_LANGUAGE:C>:-Wno-incompatible-function-pointer-types>)
 endif()
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(ONI_SWITCH OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	set(Platform_SDL TRUE)
 else()
 	set(Platform_SDL FALSE CACHE BOOL "Use SDL as platform layer")
@@ -116,9 +116,23 @@ include_directories(
 )
 
 if (Platform_SDL)
-    find_package(OpenGL REQUIRED)
-    find_package(OpenAL REQUIRED)
-    find_package(SDL2 REQUIRED)
+    if(ONI_SWITCH)
+        # Static Switch portlibs; never discover host graphics/audio libraries.
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(SWITCH_SDL REQUIRED sdl2)
+        pkg_check_modules(SWITCH_AL REQUIRED openal)
+        pkg_check_modules(SWITCH_AV REQUIRED libavcodec libavutil)
+        set(SDL2_INCLUDE_DIRS "${SWITCH_SDL_INCLUDE_DIRS};${ONI_SWITCH_PORTLIBS}/include")
+        set(OPENAL_INCLUDE_DIR "${SWITCH_AL_INCLUDE_DIRS}")
+        # SDL's installed headers may be flat or SDL2-prefixed. The source
+        # tree expects SDL2/SDL.h; the toolchain creates a build-local alias.
+        include_directories("${CMAKE_BINARY_DIR}/switch-include" "${ONI_SWITCH_PORTLIBS}/include")
+        link_directories("${ONI_SWITCH_PORTLIBS}/lib" "${ONI_SWITCH_LIBNX}/lib")
+    else()
+        find_package(OpenGL REQUIRED)
+        find_package(OpenAL REQUIRED)
+        find_package(SDL2 REQUIRED)
+    endif()
     include_directories(
         OniProj/OniGameSource/Platform_SDL/
         BungieFrameWork/BFW_Source/BFW_LocalInput/Platform_SDL/
@@ -209,9 +223,11 @@ message(STATUS "OniARM64 version: ${ONI_PLIST_VERSION}")
 if (ONI_BINK_VIDEO)
     add_subdirectory(OniProj/OniCMakeProjs/BinkProj/)
 endif ()
-add_subdirectory(OniProj/OniCMakeProjs/TEVCProj/)
-add_subdirectory(tools/onipack/)
-add_subdirectory(tools/OniTextureInstaller/)
+if(NOT ONI_SWITCH)
+    add_subdirectory(OniProj/OniCMakeProjs/TEVCProj/)
+    add_subdirectory(tools/onipack/)
+    add_subdirectory(tools/OniTextureInstaller/)
+endif()
 add_subdirectory(OniProj/OniCMakeProjs/OniProj/)
 
 # macOS .app bundle assembly

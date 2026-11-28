@@ -159,3 +159,20 @@ Sources:
 
 No retail assets included. Hardware validation of the complete renderer,
 resolution changes, audio/video, input and full engine cross-build remains.
+
+## SDL v0.4 hardware result and engine build
+
+Switch OLED hardware log confirms SDL's Switch video driver, desktop OpenGL
+4.3 compatibility, 1280x720 SDL drawable, red pixel readback (255,0,0,255),
+GL_NO_ERROR and controller button events. SDL exposes eight mapped slots;
+this is not eight connected physical controllers. Analog axes were not logged.
+
+The experimental full engine CI target uses the official Switch static SDL2,
+OpenAL Soft and FFmpeg libraries and a dedicated cross-toolchain. It selects
+existing POSIX/SDL source branches via UUmPlatform_Linux temporarily, with
+__SWITCH__ for actual Horizon-specific differences. No host Linux preprocessor
+macro is defined. Desktop utilities and OniSweep are excluded from this target.
+The build is for private development/testing only: FFmpeg package licensing
+and source provenance must be resolved before distributing a game binary.
+No full engine compilation or runtime success is claimed until CI and hardware
+logs confirm it. Cinematic playback is not implemented on Horizon yet.

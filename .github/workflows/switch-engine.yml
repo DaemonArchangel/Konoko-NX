@@ -1,0 +1,44 @@
+name: Switch engine development build
+on:
+  push:
+    branches: [horizon-switch-port]
+    paths:
+      - 'CMakeLists.txt'
+      - 'OniProj/**'
+      - 'BungieFrameWork/**'
+      - 'switch/cmake/**'
+      - '.github/workflows/switch-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:20260219
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Switch dependencies
+        shell: bash
+        run: |
+          dkp-pacman -Sy --noconfirm --needed switch-openal-soft switch-ffmpeg
+          command -v cmake || (apt-get update && apt-get install -y cmake)
+      - name: Configure engine
+        shell: bash
+        run: |
+          export PATH="$DEVKITPRO/portlibs/switch/bin:$DEVKITPRO/tools/bin:$DEVKITPRO/devkitA64/bin:$PATH"
+          mkdir -p build-switch/switch-include
+          if [ ! -d "$DEVKITPRO/portlibs/switch/include/SDL2" ]; then
+            ln -s "$DEVKITPRO/portlibs/switch/include" build-switch/switch-include/SDL2
+          fi
+          cmake -S . -B build-switch -DCMAKE_TOOLCHAIN_FILE=switch/cmake/horizon.cmake -DCMAKE_BUILD_TYPE=Release
+      - name: Cross-compile engine (experimental)
+        run: cmake --build build-switch --target Oni -j2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oni-engine-experimental
+          path: |
+            build-switch/bin/oni.nro
+            build-switch/bin/oni.nacp
+          if-no-files-found: error

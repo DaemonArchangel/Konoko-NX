@@ -499,6 +499,9 @@ set(SOURCE_FILES
         ../../OniGameSource/Oni_Weapon.h)
 
 if(Platform_SDL)
+    if(ONI_SWITCH)
+        set(LIBAV ${SWITCH_AV_STATIC_LIBRARIES})
+    else()
     find_package(PkgConfig)
     if(PKG_CONFIG_FOUND)
         # Prefer the repo-local minimal ffmpeg built by scripts/build-ffmpeg.sh
@@ -520,7 +523,9 @@ if(Platform_SDL)
         set(LIBAV avcodec avutil)
     endif()
 
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    endif() # non-Switch FFmpeg discovery
+
+    if(ONI_SWITCH OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
             set(OS_SOURCE_FILES
                     ../../../BungieFrameWork/BFW_Source/BFW_DebuggerSymbols/BFW_DebuggerSymbols_Win32.c
                     ../../../BungieFrameWork/BFW_Source/BFW_FileManager/Platform_Linux/BFW_FileManager_Linux.c)
@@ -562,12 +567,22 @@ if(Platform_SDL)
             ../../OniGameSource/Platform_SDL/Oni_Platform_SDL.h)
     target_include_directories(Oni PRIVATE ${OPENAL_INCLUDE_DIR})
     target_compile_definitions(Oni PRIVATE UUmSDL=1 UUmOpenAL=1 TM_ALLOW_SIZE_MISMATCH=1)
-    target_link_libraries(Oni PRIVATE
-            OpenGL::GL
-            SDL2::SDL2
-            ${OPENAL_LIBRARY}
-            ${LIBAV}
-    )
+    if(ONI_SWITCH)
+        # UUmPlatform_Linux selects the existing POSIX/SDL engine branches.
+        # This is an initial compatibility selector, not a claim Horizon is Linux;
+        # __SWITCH__ gates Horizon-specific code and no __linux__ macro is forged.
+        target_compile_definitions(Oni PRIVATE UUmPlatform=UUmPlatform_Linux)
+        target_include_directories(Oni PRIVATE ${SWITCH_AV_INCLUDE_DIRS})
+        target_link_libraries(Oni PRIVATE
+            -Wl,--start-group
+            ${LIBAV} ${SWITCH_AL_STATIC_LIBRARIES}
+            ${SWITCH_SDL_STATIC_LIBRARIES}
+            EGL glapi drm_nouveau stdc++ m nx
+            -Wl,--end-group)
+    else()
+        target_link_libraries(Oni PRIVATE
+            OpenGL::GL SDL2::SDL2 ${OPENAL_LIBRARY} ${LIBAV})
+    endif()
 
     # macOS native Obj-C++ units (.mm): cinematic playback (AVFoundation, issue
     # #31) and the first-run guided data-setup picker (Cocoa). Gated APPLE
@@ -735,6 +750,14 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU")
 		PRIVATE
 			"-Wl,-Map=${ONI_MAP_PATH}"
 	)
+endif()
+
+if(ONI_SWITCH)
+    add_custom_command(TARGET Oni POST_BUILD
+        COMMAND "${ONI_SWITCH_TOOLS}/nacptool" --create "Oni (development)" "OniARM64 contributors" "0.0.1" "$<TARGET_FILE_DIR:Oni>/oni.nacp"
+        COMMAND "${ONI_SWITCH_TOOLS}/elf2nro" "$<TARGET_FILE:Oni>" "$<TARGET_FILE_DIR:Oni>/oni.nro" "--nacp=$<TARGET_FILE_DIR:Oni>/oni.nacp"
+        VERBATIM)
+    return()
 endif()
 
 # ======================================================================
