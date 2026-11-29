@@ -35,6 +35,7 @@
 #include "BFW_Platform.h"
 #include "BFW_ScriptLang.h"
 #include "BFW_Timer.h"
+#include "BFW_SwitchProfile.h"
 #include "BFW_BinaryData.h"
 #include "BFW_Bink.h"
 #include "BFW_LI_Private.h"
@@ -655,6 +656,7 @@ ONiRunGame(
 		}
 		if (rg_log) UUrStartupMessage("[RG1] top of iter 1 numFrames=%u gameTime=%u", (unsigned)ONgNumFrames, (unsigned)(ONgGameState ? ONgGameState->gameTime : 0));
 
+		SP_CALL(if (!ONgSweep_Active && ONgGameState && !ONrGameState_IsPaused() && !ONgGameState->local.pending_splash_screen[0]) ONSPBegin(ONgGameState->levelNumber, ONrPersist_GetGraphicsQuality()); else ONSPBreak());
 		time_frame_start = UUrMachineTime_High();
 
 		#if defined(SScMSADPCMTimer) && (SScMSADPCMTimer == 1)
@@ -713,7 +715,7 @@ ONiRunGame(
 				snprintf(twmsg2, sizeof(twmsg2), "RG iter=%u pre GameState_Update", (unsigned)rg_loop_iter);
 				TMrAKOT_TripwireCheck(twmsg2);
 			}
-			error = ONrGameState_Update(numActionsInBuffer, actionBuffer, &game_ticks);
+			SP_MEASURE(SP_UPDATE, error = ONrGameState_Update(numActionsInBuffer, actionBuffer, &game_ticks));
 			{
 				char twmsg3[64];
 				snprintf(twmsg3, sizeof(twmsg3), "RG iter=%u post GameState_Update", (unsigned)rg_loop_iter);
@@ -767,7 +769,7 @@ ONiRunGame(
 
 		// step 7	play the sounds
 		if (rg_log) UUrStartupMessage("[RG1] pre SS2rUpdate");
-		SS2rUpdate();
+		SP_MEASURE(SP_AUDIO, SS2rUpdate());
 		if (rg_log) UUrStartupMessage("[RG1] post SS2rUpdate");
 
 		// step 8 draw current game state
@@ -812,14 +814,16 @@ ONiRunGame(
 			M3rGeom_Frame_Start(game_ticks);
 			TMrAKOT_TripwireCheck("post M3rGeom_Frame_Start / pre Display");
 			if (rg_log) UUrStartupMessage("[RG1] pre ONrGameState_Display");
-				ONrGameState_Display();
+				SP_MEASURE(SP_DISPLAY, ONrGameState_Display());
 			if (rg_log) UUrStartupMessage("[RG1] pre WMrDisplay");
-				WMrDisplay();
+				SP_MEASURE(SP_WINDOW, WMrDisplay());
 			if (rg_log) UUrStartupMessage("[RG1] pre M3rGeom_Frame_End");
-			M3rGeom_Frame_End();
+			SP_MEASURE(SP_FRAME_END, M3rGeom_Frame_End());
+			SP_CALL(if (ONSPActive && !ONrGameState_IsPaused()) ONSPEnd(game_ticks); else ONSPBreak());
 			if (rg_log) UUrStartupMessage("[RG1] post Draw block");
 		}
 
+		SP_CALL(if (ONSPActive) ONSPBreak());
 		time_frame_end = UUrMachineTime_High();
 
 		// step 9 calculate the fps
@@ -915,6 +919,8 @@ ONiRunGame(
 
 		if (ONgGameState->local.pending_pause_screen) {
 			LIrInputEvent_CheatHook(ONrGameState_HandleCheats);
+			SP_CALL(ONSPBreak());
+			SP_CALL(ONSPFlush());
 			ONrPauseScreen_Display();
 			LIrInputEvent_CheatHook(NULL);
 
@@ -929,6 +935,8 @@ ONiRunGame(
 					UUtUns16 next_level = ONrLevel_GetNextLevel(ONgGameState->levelNumber);
 
 					UUrStartupMessage("[level-transition] win old=%u next=%u", (unsigned)old_level, (unsigned)next_level);
+					SP_CALL(ONSPBreak());
+					SP_CALL(ONSPFlush());
 					ONrGameState_ClearContinue();
 
 					ONrGameState_SplashScreen(ONcWinSplashScreen, OScMusicScore_Win, UUcTrue);
@@ -964,6 +972,8 @@ ONiRunGame(
 				{
 					UUtUns16 old_level = ONgGameState->levelNumber;
 
+					SP_CALL(ONSPBreak());
+					SP_CALL(ONSPFlush());
 					ONrGameState_SplashScreen(ONcFailSplashScreen, OScMusicScore_Lose, UUcTrue);
 					ONrLevel_Unload();
 					ONrLevel_Load(ONgGameState->levelNumber, UUcTrue);
@@ -981,6 +991,7 @@ ONiRunGame(
 			rg_loop_iter++;
 		}
 	}
+	SP_CALL(ONSPFlush());
 	UUrMemory_Block_VerifyList();
 
 	return UUcError_None;

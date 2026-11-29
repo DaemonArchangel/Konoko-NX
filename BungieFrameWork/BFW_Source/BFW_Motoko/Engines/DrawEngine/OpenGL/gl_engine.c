@@ -9,6 +9,7 @@
 /*---------- includes */
 
 #include "gl_engine.h"
+#include "BFW_SwitchProfile.h"
 #ifdef __SWITCH__
 #include <math.h>
 #include <stdio.h>
@@ -319,6 +320,7 @@ static UUtError gl_private_state_update(
 	GLenum gl_fill_mode;
 	boolean constant_color_changed= FALSE;
 
+	SP_CALL(ONSPState());
 	gl->state_int= (UUtInt32 *)in_state_int;
 	gl->state_ptr= in_state_ptr;
 
@@ -573,6 +575,7 @@ void gl_finish_multipass(
 static UUtError gl_frame_start(
 	UUtUns32 game_ticks_elapsed)
 {
+	SP_CALL(ONSPGpuBegin());
 	if (gl->double_buffer)
 	{
 		GL_FXN(glDrawBuffer)(GL_BACK);
@@ -697,6 +700,7 @@ static UUtError gl_frame_start(
 static UUtError gl_frame_end(
 	UUtUns32 *out_texture_bytes_downloaded)
 {
+	SP_CALL(ONSPGpuEnd());
 	*out_texture_bytes_downloaded = 0;
 
 #ifdef __SWITCH__
@@ -763,7 +767,8 @@ static UUtBool gl_point_visible(
     GLint x = (GLint)in_point->x;
     GLint y = gl->display_mode.height - 1 - (GLint)in_point->y;
     GL_FXN(glReadBuffer)(GL_BACK);
-    GL_FXN(glReadPixels)(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, (void *)&depth_val);
+    SP_CALL(ONSPRead());
+    SP_MEASURE(SP_DEPTH_READ, GL_FXN(glReadPixels)(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, (void *)&depth_val));
     GLenum error = GL_FXN(glGetError)();
     if (error != GL_NO_ERROR) {
         static unsigned reports = 0;
@@ -851,6 +856,10 @@ static void gl_switch_draw_arrays(GLenum mode, GLSwitchVertex *vertices,
         UUrStartupMessage("[Switch submission] first client-array polygon drawn");
         reported_draw = UUcTrue;
     }
+    SP_CALL(ONSPArray((unsigned)count));
+#if defined(ONI_SWITCH_PROFILE)
+    uint64_t submit_t = ONSPActive && ONSPDetailedDraw ? ONSPNow() : 0;
+#endif
     GL_FXN(glEnableClientState)(GL_VERTEX_ARRAY);
     GL_FXN(glEnableClientState)(GL_COLOR_ARRAY);
     GL_FXN(glEnableClientState)(GL_TEXTURE_COORD_ARRAY);
@@ -866,6 +875,7 @@ static void gl_switch_draw_arrays(GLenum mode, GLSwitchVertex *vertices,
     const GLSwitchVertex *last = &vertices[count - 1];
     GL_FXN(glColor4ub)(last->color[0], last->color[1], last->color[2], last->color[3]);
     GL_FXN(glTexCoord4f)(last->texcoord[0], last->texcoord[1], last->texcoord[2], last->texcoord[3]);
+    SP_ADD(SP_ARRAY_SUBMIT,submit_t);
 }
 #endif
 

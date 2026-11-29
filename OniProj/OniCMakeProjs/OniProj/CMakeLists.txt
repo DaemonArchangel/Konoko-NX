@@ -573,6 +573,11 @@ if(Platform_SDL)
         # __SWITCH__ gates Horizon-specific code and no __linux__ macro is forged.
         target_compile_definitions(Oni PRIVATE UUmPlatform=UUmPlatform_Linux)
         target_sources(Oni PRIVATE ../../OniGameSource/Platform_SDL/Oni_Cinematic_Switch.c)
+        option(ONI_SWITCH_PROFILE "Enable experimental Switch frame profiling" ON)
+        if(ONI_SWITCH_PROFILE)
+            target_compile_definitions(Oni PRIVATE ONI_SWITCH_PROFILE=1)
+            target_sources(Oni PRIVATE ../../OniGameSource/Platform_SDL/Oni_SwitchProfile.c)
+        endif()
         target_include_directories(Oni PRIVATE ${SWITCH_AV_INCLUDE_DIRS})
         target_link_libraries(Oni PRIVATE
             -Wl,--start-group

@@ -1,3 +1,4 @@
+#include "BFW_SwitchProfile.h"
 /*
 	FILE:	Motoko_Draw.c
 
@@ -404,6 +405,8 @@ M3rSort_Frame_End(
 	//UUtBool					oldSorting;
 
 	if(gNumObjects == 0) return UUcError_None;
+	SP_MARK(sort_start);
+	SP_CALL(ONSPSorted(gNumObjects));
 
 	M3gDrawContext_Counters.numAlphaSortedObjs += gNumObjects;
 
@@ -436,6 +439,7 @@ M3rSort_Frame_End(
 	}
 
 	M3rDraw_State_Pop();
+	SP_ADD(SP_SORT,sort_start);
 
 	return UUcError_None;
 }

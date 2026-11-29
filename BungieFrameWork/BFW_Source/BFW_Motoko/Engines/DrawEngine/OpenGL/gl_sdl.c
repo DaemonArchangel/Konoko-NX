@@ -9,6 +9,7 @@
 /*---------- includes */
 
 #include "gl_engine.h"
+#include "BFW_SwitchProfile.h"
 #include "Oni_Platform.h"
 #include "Oni_Persistance.h"
 #include "gl_resolution_curate.h"
@@ -321,6 +322,7 @@ UUtBool gl_platform_initialize(
 	{
 	#ifdef DESTROY_CONTEXTS_ON_DISPLAY_CHANGE // textures get mangled, but doesn't crash the game
 		// tear down current contexts & rebuild everything
+		SP_CALL(ONSPGpuDispose());
 		success= SDL_GL_MakeCurrent(NULL, NULL) == 0;
 		if (!success)
 		{
@@ -412,7 +414,8 @@ void gl_platform_dispose(
 	int screen_width, screen_height;
 	UUtBool success;
 
-	success= SDL_GL_MakeCurrent(NULL, NULL) == 0;
+	SP_CALL(ONSPGpuDispose());
+		success= SDL_GL_MakeCurrent(NULL, NULL) == 0;
 	UUmAssert(success);
 
 	UUmAssert(gl->context);
@@ -428,7 +431,7 @@ void gl_platform_dispose(
 void gl_display_back_buffer(
 	void)
 {
-	SDL_GL_SwapWindow(ONgPlatformData.gameWindow);
+	SP_MEASURE(SP_SWAP, SDL_GL_SwapWindow(ONgPlatformData.gameWindow));
 
 	return;
 }

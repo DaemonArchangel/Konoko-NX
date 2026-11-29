@@ -39,6 +39,7 @@
 #include "BFW_WindowManager.h"
 #include "BFW_ScriptLang.h"
 #include "BFW_Timer.h"
+#include "BFW_SwitchProfile.h"
 #include "BFW_SoundSystem2.h"
 
 #include "Oni_Camera.h"
@@ -4361,7 +4362,7 @@ ONrGameState_ProcessHeartbeat(
 	// Update the AI
 
 	UUrStallTimer_Begin(&heartbeat_internal);
-		AI2rUpdateAI();
+		SP_MEASURE(SP_AI, AI2rUpdateAI());
 	UUrStallTimer_End(&heartbeat_internal, "ONrGameState_ProcessHeartbeat - AI2rUpdateAI");
 
 
@@ -4379,7 +4380,7 @@ ONrGameState_ProcessHeartbeat(
 
 		#endif
 
-		ONrGameState_UpdateCharacters();
+		SP_MEASURE(SP_CHAR_UPDATE, ONrGameState_UpdateCharacters());
 
 		#if defined(BRENTS_CHEESY_GSU_PERF) && BRENTS_CHEESY_GSU_PERF
 
@@ -4405,7 +4406,7 @@ ONrGameState_ProcessHeartbeat(
 
 		#endif
 
-		PHrPhysicsContext_Update();
+		SP_MEASURE(SP_PHYSICS, PHrPhysicsContext_Update());
 
 		#if defined(BRENTS_CHEESY_GSU_PERF) && BRENTS_CHEESY_GSU_PERF
 
@@ -4421,7 +4422,7 @@ ONrGameState_ProcessHeartbeat(
 		#endif
 
 		// update all essential P3 particles for one heartbeat
-		P3rUpdate(ONgGameState->gameTime + 1, UUcTrue);
+		SP_MEASURE(SP_PARTICLE_UPDATE, P3rUpdate(ONgGameState->gameTime + 1, UUcTrue));
 
 		#if defined(BRENTS_CHEESY_GSU_PERF) && BRENTS_CHEESY_GSU_PERF
 
@@ -5320,7 +5321,7 @@ ONiGameState_Display_NonReflectable(
 
 		ONrCutscene_ShotHide_Update(ONgVisibilityCamera);	// #134
 		TMrAKOT_TripwireCheck("NR pre AKrEnvironment_StartFrame");
-		error = AKrEnvironment_StartFrame(ONgGameState->level->environment, ONgVisibilityCamera, &render_sky_this_frame);
+		SP_MEASURE(SP_VISIBILITY, error = AKrEnvironment_StartFrame(ONgGameState->level->environment, ONgVisibilityCamera, &render_sky_this_frame));
 		TMrAKOT_TripwireCheck("NR post AKrEnvironment_StartFrame");
 		UUmError_ReturnOnError(error);
 
@@ -5392,7 +5393,7 @@ ONiGameState_Display_NonReflectable(
 		M3rDraw_State_SetInt(M3cDrawStateIntType_Time, ONgGameState->gameTime);
 
 		TMrAKOT_TripwireCheck("NR pre AKrEnvironment_EndFrame");
-		error = AKrEnvironment_EndFrame(ONgGameState->level->environment);
+		SP_MEASURE(SP_ENV_DRAW, error = AKrEnvironment_EndFrame(ONgGameState->level->environment));
 		TMrAKOT_TripwireCheck("NR post AKrEnvironment_EndFrame");
 		UUmError_ReturnOnError(error);
 
@@ -5449,9 +5450,9 @@ ONiGameState_Display_Reflectable(
 		M3rDraw_State_SetInt(M3cDrawStateIntType_Time, ONgGameState->gameTime);
 
 		if (refl_log) UUrStartupMessage("[REFL] pre DisplayCharacters");
-		ONrGameState_DisplayCharacters();
+		SP_MEASURE(SP_CHAR_DRAW, ONrGameState_DisplayCharacters());
 		if (refl_log) UUrStartupMessage("[REFL] pre MotionBlur_Display");
-		ONrGameState_MotionBlur_Display();
+		SP_MEASURE(SP_CHAR_DRAW, ONrGameState_MotionBlur_Display());
 		if (refl_log) UUrStartupMessage("[REFL] post character block");
 
 		#if defined(BRENTS_CHEESY_GSD_PERF) && BRENTS_CHEESY_GSD_PERF
@@ -5471,12 +5472,12 @@ ONiGameState_Display_Reflectable(
 
 		if (refl_log) UUrStartupMessage("[REFL] pre OBrList_Draw");
 		UUrStallTimer_Begin(&reflectable_internal);
-		OBrList_Draw(ONgGameState->objects);
+		SP_MEASURE(SP_OBJECT_DRAW, OBrList_Draw(ONgGameState->objects));
 		UUrStallTimer_End(&reflectable_internal, "ONiGameState_Display_Reflectable - ONiGameState_Display_Reflectable");
 
 		if (refl_log) UUrStartupMessage("[REFL] pre OBJrDrawObjects");
 		UUrStallTimer_Begin(&reflectable_internal);
-		OBJrDrawObjects();
+		SP_MEASURE(SP_OBJECT_DRAW, OBJrDrawObjects());
 		UUrStallTimer_End(&reflectable_internal, "ONiGameState_Display_Reflectable - OBJrDrawObjects");
 
 		if (refl_log) UUrStartupMessage("[REFL] pre EPrDisplay");
@@ -5514,9 +5515,9 @@ ONiGameState_Display_Reflectable(
 		M3rGeom_State_Set(M3cGeomStateIntType_SubmitMode, M3cGeomState_SubmitMode_Normal);
 		M3rGeom_State_Commit();
 		if (refl_log) UUrStartupMessage("[REFL] pre P3rDisplayStaticDecals");
-		P3rDisplayStaticDecals( );
+		SP_MEASURE(SP_DECALS, P3rDisplayStaticDecals( ));
 		if (refl_log) UUrStartupMessage("[REFL] pre P3rDisplayDynamicDecals");
-		P3rDisplayDynamicDecals( );
+		SP_MEASURE(SP_DECALS, P3rDisplayDynamicDecals( ));
 		if (refl_log) UUrStartupMessage("[REFL] post decals");
 		M3rGeom_State_Set(M3cGeomStateIntType_SubmitMode, M3cGeomState_SubmitMode_SortAlphaTris);
 		M3rGeom_State_Commit();
@@ -5533,7 +5534,7 @@ ONiGameState_Display_Reflectable(
     )
 	{
 		if (refl_log) UUrStartupMessage("[REFL] pre P3rDisplay");
-		P3rDisplay(UUcFalse);	// display all non-lensflare classes
+		SP_MEASURE(SP_PARTICLE_DRAW, P3rDisplay(UUcFalse));	// display all non-lensflare classes
 //		FXrEffect_Display();
 		if (refl_log) UUrStartupMessage("[REFL] post P3rDisplay");
 	}
@@ -5638,7 +5639,7 @@ void ONrGameState_Display(void)
 	// call this last, these elements just overlay
 	if (gsd_log) UUrStartupMessage("[GSD] pre Overlay_Elements");
 	UUrStallTimer_Begin(&stall_timer_display_internal);
-		ONiGameState_Display_Overlay_Elements(&perf_var);
+		SP_MEASURE(SP_OVERLAY, ONiGameState_Display_Overlay_Elements(&perf_var));
 	UUrStallTimer_End(&stall_timer_display_internal, "Display - ONiGameState_Display_Overlay_Elements");
 
 	if (gsd_log) UUrStartupMessage("[GSD] post Overlay_Elements");
@@ -5650,7 +5651,7 @@ void ONrGameState_Display(void)
 	ONgPerformanceData = *M3rDraw_Counters_Get();
 
 	UUrStallTimer_Begin(&stall_timer_display_internal);
-		UUrPlatform_Idle(ONgPlatformData.gameWindow, ONgSleep ? 4 : 0);
+		SP_MEASURE(SP_IDLE, UUrPlatform_Idle(ONgPlatformData.gameWindow, ONgSleep ? 4 : 0));
 	UUrStallTimer_End(&stall_timer_display_internal, "Display - UUrPlatform_Idle");
 
 	UUrStallTimer_End(&stall_timer_display, "ONrGameState_Display");

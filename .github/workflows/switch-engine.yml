@@ -2,7 +2,7 @@
 name: Switch engine development build
 on:
   push:
-    branches: [horizon-switch-port]
+    branches: [horizon-switch-port, switch-performance-profile]
     paths:
       - 'CMakeLists.txt'
       - 'OniProj/**'
@@ -51,7 +51,7 @@ jobs:
         run: cmake --build build-switch --target Oni -j2 -- -k
       - uses: actions/upload-artifact@v4
         with:
-          name: oni-engine-experimental
+          name: ${{ github.ref_name == 'switch-performance-profile' && 'oni-engine-profile' || 'oni-engine-experimental' }}
           path: |
             build-switch/bin/oni.nro
             build-switch/bin/oni.nacp
