@@ -11,6 +11,10 @@
 #include "BFW.h"
 #include "BFW_LocalInput.h"
 #include "BFW_Motoko.h"
+#ifdef __SWITCH__
+#include <stddef.h>
+const char *COrSwitchControlPrompt(const char *source, char *out, size_t capacity);
+#endif
 
 // ======================================================================
 // defines

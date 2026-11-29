@@ -944,7 +944,7 @@ COrConsole_PrintIdentified(
  * Long/contextual patterns first: mouse buttons mean different things
  * in melee and armed combat. Keep original color markup and dialogue.
  * Never mutate the retail strings, and never rewrite bare letters. */
-static const char *COiSwitchControlPrompt(const char *source, char *out, size_t capacity)
+const char *COrSwitchControlPrompt(const char *source, char *out, size_t capacity)
 {
     static const struct { const char *pc, *pad; } rules[] = {
         { "(LEFT MOUSE)] button or the [c.(F)] key", "(Y)] button" },
@@ -1012,7 +1012,7 @@ COrMessage_Print(
 {
 #ifdef __SWITCH__
     char switch_prompt[1024];
-    inString = COiSwitchControlPrompt(inString, switch_prompt, sizeof(switch_prompt));
+    inString = COrSwitchControlPrompt(inString, switch_prompt, sizeof(switch_prompt));
 #endif
 	if (NULL != COgMessageArea) {
 		COrTextArea_Print(COgMessageArea, COcPriority_Content, COgDefaultTextShade, COgDefaultTextShadowShade, inString, inIdentifier, inFadeTimer);
@@ -1030,7 +1030,7 @@ COrInGameSubtitle_Print(
 {
 #ifdef __SWITCH__
     char switch_prompt[1024];
-    inString = COiSwitchControlPrompt(inString, switch_prompt, sizeof(switch_prompt));
+    inString = COrSwitchControlPrompt(inString, switch_prompt, sizeof(switch_prompt));
 #endif
 	if (NULL != COgInGameSubtitleArea) {
 		COrTextArea_Print(COgInGameSubtitleArea, COcPriority_Content, COgDefaultTextShade, COgDefaultTextShadowShade, inString, inIdentifier, inFadeTimer);

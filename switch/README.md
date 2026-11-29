@@ -517,3 +517,22 @@ or localization: journal pages, console documents, HUD help and baked-in
 images/audio are not all covered. Unmatched text is retained. Check training,
 interaction, pickup, hypo and diary notifications on hardware. No renderer,
 asset, save format or gameplay simulation changes.
+
+## Comlink and training console QoL follow-up (2026-11-29)
+
+Tester confirms e9c0f4e on-screen training and interaction hints display
+Switch buttons correctly. Comlink Help and training data-console text still
+showed PC layouts. Startup log confirms level 11 and level 1 initialization,
+both main scripts returning 0, revision 5 client arrays and both effects
+passes enabled. Existing asset/emitter and isolated OpenAL warnings remain.
+
+Reuse the existing bounded prompt translator in IGPG page text and hints.
+Recognize dotted training-control rows (including alternate keyboard layout)
+and render their default Switch equivalents without changing retail assets.
+The Help tab now draws an original compact Switch control reference in its
+existing main and hint text regions; the HUD overlay remains intact. This
+intentionally replaces the PC Help page content, not other Comlink content.
+Training table vocabulary based on OniGalore Quotes/Consoles. Unknown wording
+and embedded images are not guaranteed adapted. Verify text fits the original
+window and check all training console pages, Help and normal prompts on real
+hardware. No controller mapping, save or renderer changes in this update.

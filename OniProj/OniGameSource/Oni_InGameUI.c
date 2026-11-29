@@ -13,6 +13,10 @@
 #include "WM_Picture.h"
 #include "WM_Button.h"
 #include "BFW_Timer.h"
+#ifdef __SWITCH__
+#include "BFW_Console.h"
+#include <string.h>
+#endif
 
 #include "Oni_Character.h"
 #include "Oni_GameState.h"
@@ -2197,6 +2201,91 @@ ONiFIStack_Pop(
 #endif
 // ======================================================================
 // ----------------------------------------------------------------------
+#ifdef __SWITCH__
+/* The stock training console uses dotted leader tables, unlike SUBT prompts.
+ * Rewrite only recognized control rows, never arbitrary single letters.
+ * Preserve all unrecognized lines and keep the retail resources read-only. */
+static const char *ONiSwitchTrainingPageText(const char *source, char *out, size_t cap)
+{
+    static const struct { const char *label, *pad; } rows[] = {
+        { "Forward", "LS Up" },
+        { "Back", "LS Down" },
+        { "Left", "LS Left" },
+        { "Right", "LS Right" },
+        { "Dash", "LS Up + R3" },
+        { "Activate", "A" },
+        { "Vertical jump", "B" },
+        { "Forward jump", "LS Up + B" },
+        { "Backward jump", "LS Down + B" },
+        { "Left jump", "LS Left + B" },
+        { "Right jump", "LS Right + B" },
+        { "Crouch", "L3" },
+        { "Creep", "L3 + LS" },
+        { "Somersault", "LS + L3" },
+        { "Cartwheel back", "LS Down + L3" },
+        { "Slide", "Dash + L3" },
+        { "Jump-flip", "B + L3" },
+        { "Jump flip", "B + L3" },
+        { "Punch", "Y" },
+        { "Kick", "X" },
+        { "Pick Up", "L" },
+        { "Fire", "ZR" },
+        { "Reload", "R" },
+        { "Holster/Draw Weapon", "L" },
+        { "Drop Weapon", "D-Pad Down" },
+    };
+    size_t used = 0;
+    if (!source || !cap) return source;
+    const char *p = source;
+    while (*p) {
+        const char *end = p + strcspn(p, "\r\n");
+        size_t i;
+        for (i = 0; i < sizeof(rows)/sizeof(rows[0]); ++i) {
+            size_t label = strlen(rows[i].label);
+            if ((size_t)(end-p) <= label + 2 || strncmp(p, rows[i].label, label)) continue;
+            const char *q = p + label;
+            while (q < end && *q == ' ') ++q;
+            const char *dots = q;
+            while (q < end && *q == '.') ++q;
+            if (q-dots < 3) continue;
+            size_t value = strlen(rows[i].pad);
+            if (label + 2 + value >= cap-used) return source;
+            memcpy(out+used, rows[i].label, label); used += label;
+            out[used++] = ':'; out[used++] = ' ';
+            memcpy(out+used, rows[i].pad, value); used += value;
+            break;
+        }
+        if (i == sizeof(rows)/sizeof(rows[0])) {
+            const char *alt = "ALTERNATE LEFT-HAND CONTROLS";
+            const char *replacement = "SWITCH CONTROLS (SAME MAPPING)";
+            const char *line = p;
+            size_t n = (size_t)(end-p);
+            if (n == strlen(alt) && !strncmp(p,alt,n)) {
+                line = replacement; n = strlen(replacement);
+            }
+            if (n >= cap-used) return source;
+            memcpy(out+used,line,n); used += n;
+        }
+        p = end;
+        while (*p == '\r' || *p == '\n') {
+            if (used >= cap-1) return source;
+            out[used++] = *p++;
+        }
+    }
+    out[used] = 0;
+    return out;
+}
+
+/* Page strings are consumed synchronously by DCrDraw_String2. Keep
+ * conversion storage on the stack and preserve font and layout metrics. */
+static const char *ONiSwitchPageText(const char *source, char *rows, size_t rows_cap,
+                                    char *prompt, size_t prompt_cap)
+{
+    const char *adapted = ONiSwitchTrainingPageText(source, rows, rows_cap);
+    return COrSwitchControlPrompt(adapted, prompt, prompt_cap);
+}
+#endif
+
 static void
 ONiIGUI_Page_Paint(
 	ONtIGUI_Page				*inPage,
@@ -2287,9 +2376,18 @@ ONiIGUI_Page_Paint(
 				// set the font info
 				ONiFIStack_Push(&inPage->text->string[itr]->font_info);
 
+#ifdef __SWITCH__
+                char switch_rows[2048], switch_prompt[2048];
+                const char *page_text = ONiSwitchPageText(inPage->text->string[itr]->string,
+                    switch_rows, sizeof(switch_rows), switch_prompt, sizeof(switch_prompt));
+#endif
 				DCrDraw_String2(
 					inDrawItem->draw_context,
+#ifdef __SWITCH__
+                    page_text,
+#else
 					inPage->text->string[itr]->string,
+#endif
 					NULL,
 					&dest,
 					&rect);
@@ -2314,9 +2412,18 @@ ONiIGUI_Page_Paint(
 				// set the font info
 				ONiFIStack_Push(&inPage->hint->string[itr]->font_info);
 
+#ifdef __SWITCH__
+                char switch_rows[2048], switch_prompt[2048];
+                const char *page_text = ONiSwitchPageText(inPage->hint->string[itr]->string,
+                    switch_rows, sizeof(switch_rows), switch_prompt, sizeof(switch_prompt));
+#endif
 				DCrDraw_String2(
 					inDrawItem->draw_context,
+#ifdef __SWITCH__
+                    page_text,
+#else
 					inPage->hint->string[itr]->string,
+#endif
 					NULL,
 					&dest,
 					&rect);
@@ -2371,9 +2478,18 @@ ONiIGUI_Page_PaintOverlay(
 				// set the font info
 				ONiFIStack_Push(&inPage->text->string[itr]->font_info);
 
+#ifdef __SWITCH__
+                char switch_rows[2048], switch_prompt[2048];
+                const char *page_text = ONiSwitchPageText(inPage->text->string[itr]->string,
+                    switch_rows, sizeof(switch_rows), switch_prompt, sizeof(switch_prompt));
+#endif
 				DCrDraw_String2(
 					inDrawItem->draw_context,
+#ifdef __SWITCH__
+                    page_text,
+#else
 					inPage->text->string[itr]->string,
+#endif
 					NULL,
 					&dest,
 					&rect);
@@ -2418,9 +2534,18 @@ ONiIGUI_Page_PaintOverlay(
 				// set the font info
 				ONiFIStack_Push(&inPage->hint->string[itr]->font_info);
 
+#ifdef __SWITCH__
+                char switch_rows[2048], switch_prompt[2048];
+                const char *page_text = ONiSwitchPageText(inPage->hint->string[itr]->string,
+                    switch_rows, sizeof(switch_rows), switch_prompt, sizeof(switch_prompt));
+#endif
 				DCrDraw_String2(
 					inDrawItem->draw_context,
+#ifdef __SWITCH__
+                    page_text,
+#else
 					inPage->hint->string[itr]->string,
+#endif
 					NULL,
 					&dest,
 					&rect);
@@ -3236,7 +3361,48 @@ ONiPS_Paint_Help(
 	WMtDrawItem					*inDrawItem)
 {
 	if (inData->help[inData->help_page_num] == NULL) { return; }
+#ifdef __SWITCH__
+    /* The English PC Help page is a fixed reference layout, not a
+     * collection of live binding labels. Provide a compact native guide
+     * in the same two text areas; HUD help remains the original overlay. */
+    static const char *main_lines[] = {
+        "NINTENDO SWITCH CONTROLS",
+        "Left Stick: move     Right Stick: aim",
+        "A: interact     B: jump",
+        "Y: punch     X: kick",
+        "ZR: fire     ZL: secondary fire",
+        "L: pick up / swap     R: reload",
+        "L3: crouch     R3 + forward: dash",
+        "D-Pad Up: heal     Down: drop",
+        "-: Data Comlink     +: pause"
+    };
+    static const char *hint_lines[] = {
+        "L3 / R3: press the stick.",
+        "Hold B to jump higher.",
+        "Dash, jump, then crouch to flip."
+    };
+    ONtIGUI_Page *page = inData->help[inData->help_page_num]->page;
+    if (!page) return;
+    const char **lines;
+    UUtUns32 count;
+    if (inDrawItem->window_id == ONcPS_Txt_MainArea) {
+        lines = main_lines; count = sizeof(main_lines)/sizeof(main_lines[0]);
+    } else if (inDrawItem->window_id == ONcPS_Txt_SubArea) {
+        lines = hint_lines; count = sizeof(hint_lines)/sizeof(hint_lines[0]);
+    } else return;
+    ONiFIStack_Push(&page->font_info);
+    IMtPoint2D dest;
+    UUtRect rect;
+    dest.x = 0;
+    dest.y = DCrText_GetAscendingHeight();
+    for (UUtUns32 i=0; i<count; ++i) {
+        DCrDraw_String2(inDrawItem->draw_context, lines[i], NULL, &dest, &rect);
+        dest.y += rect.bottom-rect.top;
+    }
+    ONiFIStack_Pop();
+#else
 	ONiIGUI_Page_Paint(inData->help[inData->help_page_num]->page, inDrawItem);
+#endif
 }
 
 // ----------------------------------------------------------------------
