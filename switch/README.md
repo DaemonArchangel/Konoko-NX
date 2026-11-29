@@ -593,3 +593,20 @@ path still requires testing. Logs include [Switch movie] opening, decoder/audio
 availability, first frame, and completion/skip frame counts. No shipped movies.
 FFmpeg link dependencies now include avformat, swscale and swresample; retain
 private-testing-only status pending dependency/source licensing review.
+
+## Bink cinematics hardware validation (2026-11-29)
+
+Baseline 4b3c3b7bc1d71def327bf3a81ed2d0c1ea707fa3 built successfully in CI
+run 46222138047. The Switch OLED tester reports both original Bink movies
+play correctly, without noticeable audio/video desynchronization or FMV
+slowdown. This is a qualitative playback pass for the opening and ending
+preview, not instrumented timing data. No new logs were supplied for this
+report. Controller skipping, missing-file fallback, post-playback gameplay,
+and the actual final-victory outro/exit lifecycle are not individually
+confirmed by this report and remain explicit release validation items.
+
+Earlier hardware reports confirm Airport checkpoint restoration after death
+and use of a completed save file. Full campaign completion and fresh-save
+persistence across restarts still require validation. Keep the stable renderer
+and quality slider unchanged. Remove oni_test_outro.flag after previewing.
+This documentation-only update changes no runtime code.
