@@ -486,3 +486,34 @@ in SS2rPlatform_SoundChannel_IsPlaying. No user-visible audio problem reported.
 These are separate open investigation items, not proof of failed gameplay.
 Full campaign, persistence and prerendered movie validation remain pending.
 This documentation-only update makes no engine changes.
+
+## Airport/Regional Offices hardware test and controller QoL (2026-11-28)
+
+Tester reports no rendering errors during partial Regional Offices and Airport
+playthroughs using the client-array baseline. Airport opening motorcycle/vehicle
+cutscene, crowded NPC combat and civilian interactions, weapons and melee, item
+gifts, damaged-area lighting, overlapping smoke/fire/alpha effects all worked.
+Frame rate was below 60 in demanding views but reportedly playable without
+major stutter; no measured FPS or full-level completion claimed. Keep the
+renderer unchanged for now; prioritize controller usability.
+
+Switch-only right-stick Y sign is reversed relative to previous builds. With
+the stock saved inversion option enabled (the retail default), physical up
+should look up; the existing option still toggles direction. Horizontal aim,
+dead zone, curve, menus and keyboard/mouse paths remain unchanged. A save with
+the opposite inversion setting may need that setting toggled. Hardware test
+both directions before declaring the adjustment verified.
+
+English on-screen messages and in-game subtitles now translate explicit PC
+control hints at the display boundary, using the default Switch mapping:
+A action, B jump, Y punch, X kick, ZR primary fire, ZL secondary fire,
+R reload, L swap/pickup, D-pad up hypo, down drop, left-stick click crouch,
+right-stick click while holding forward dash, minus diary. The conversion is
+bounded, preserves original markup for matched hints, and never edits the
+GameDataFolder. Contextual melee alternatives precede generic mouse-button
+hints. Based on stock English prompt vocabulary documented at
+https://wiki.oni2.net/Quotes/Prompts. This is a first pass, not dynamic rebinding
+or localization: journal pages, console documents, HUD help and baked-in
+images/audio are not all covered. Unmatched text is retained. Check training,
+interaction, pickup, hypo and diary notifications on hardware. No renderer,
+asset, save format or gameplay simulation changes.

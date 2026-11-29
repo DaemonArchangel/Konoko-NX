@@ -182,7 +182,15 @@ void LIrGamepad_GetData(LItAction *outAction)
 		deviceInput.analogValue = LIrPadLogic_AimDelta(rx, ry, LIcPadAimDeadFrac, LIcPadAimScale);
 		LIrActionBuffer_Add(outAction, &deviceInput);
 		deviceInput.input = LIcGamepadCode_RSY;
+#ifdef __SWITCH__
+        /* The stock persistence default has LIgMouse_Invert enabled.
+         * Reverse the Switch pad's previous base sign so the default
+         * follows the physical stick (up looks up). Keep the saved
+         * option as a toggle; leave desktop mouse/pad paths untouched. */
+        deviceInput.analogValue = LIrPadLogic_AimDelta(ry, rx, LIcPadAimDeadFrac, LIcPadAimScale);
+#else
 		deviceInput.analogValue = -LIrPadLogic_AimDelta(ry, rx, LIcPadAimDeadFrac, LIcPadAimScale);
+#endif
 		if (LIgMouse_Invert) {
 			deviceInput.analogValue = -deviceInput.analogValue;
 		}

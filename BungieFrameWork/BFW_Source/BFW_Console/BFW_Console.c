@@ -939,6 +939,70 @@ COrConsole_PrintIdentified(
 	return;
 }
 
+#ifdef __SWITCH__
+/* Adapt explicit English PC control hints at the presentation boundary.
+ * Long/contextual patterns first: mouse buttons mean different things
+ * in melee and armed combat. Keep original color markup and dialogue.
+ * Never mutate the retail strings, and never rewrite bare letters. */
+static const char *COiSwitchControlPrompt(const char *source, char *out, size_t capacity)
+{
+    static const struct { const char *pc, *pad; } rules[] = {
+        { "(LEFT MOUSE)] button or the [c.(F)] key", "(Y)] button" },
+        { "(RIGHT MOUSE)] button or the [c.(C)] key", "(X)] button" },
+        { "(LEFT MOUSE, F)", "(Y)" },
+        { "(RIGHT MOUSE, C)", "(X)" },
+        { "tap W then press and hold W", "hold Left Stick up and click Right Stick" },
+        { "tap the forward key just before pressing and holding it down again", "hold forward and click the Right Stick" },
+        { "Don't pause between keystrokes", "Keep the Left Stick held forward" },
+        { "use the directional keys (W,A,D,S)", "use the Left Stick" },
+        { "use key combinations like (W+A) or (S+D)", "tilt the Left Stick diagonally" },
+        { "move the mouse", "move the Right Stick" },
+        { "(W,A,D,S)", "(Left Stick)" },
+        { "(W,A,S,D)", "(Left Stick)" },
+        { "(LEFT MOUSE)", "(ZR)" },
+        { "(RIGHT MOUSE)", "(ZL)" },
+        { "(SPACE BAR)", "(B)" },
+        { "(SHIFT)", "(Left Stick click)" },
+        { "(CTRL)", "(A)" },
+        { "(F1)", "(-)" },
+        { "(TAB)", "(D-Pad Up)" },
+        { "(Q)", "(L)" },
+        { "(E)", "(D-Pad Down)" },
+        { "(F)", "(Y)" },
+        { "(C)", "(X)" },
+        { "(W)", "(Left Stick Up)" },
+        { "(S)", "(Left Stick Down)" },
+        { "[c.Q]", "[c.L]" },
+        { "[c.CTRL]", "[c.A]" },
+        { "[c.TAB]", "[c.D-Pad Up]" },
+        { "[c.F1]", "[c.-]" },
+    };
+    size_t used = 0;
+    if (!source || !capacity) return source;
+    const char *p = source;
+    while (*p) {
+        size_t i;
+        for (i = 0; i < sizeof(rules) / sizeof(rules[0]); ++i) {
+            const size_t n = strlen(rules[i].pc);
+            if (strncmp(p, rules[i].pc, n) == 0) {
+                const size_t len = strlen(rules[i].pad);
+                if (len >= capacity - used) return source;
+                memcpy(out + used, rules[i].pad, len);
+                used += len;
+                p += n;
+                break;
+            }
+        }
+        if (i == sizeof(rules) / sizeof(rules[0])) {
+            if (used >= capacity - 1) return source;
+            out[used++] = *p++;
+        }
+    }
+    out[used] = '\0';
+    return out;
+}
+#endif
+
 // ----------------------------------------------------------------------
 void
 COrMessage_Print(
@@ -946,6 +1010,10 @@ COrMessage_Print(
 	const char				*inIdentifier,
 	UUtUns32				inFadeTimer)
 {
+#ifdef __SWITCH__
+    char switch_prompt[1024];
+    inString = COiSwitchControlPrompt(inString, switch_prompt, sizeof(switch_prompt));
+#endif
 	if (NULL != COgMessageArea) {
 		COrTextArea_Print(COgMessageArea, COcPriority_Content, COgDefaultTextShade, COgDefaultTextShadowShade, inString, inIdentifier, inFadeTimer);
 	}
@@ -960,6 +1028,10 @@ COrInGameSubtitle_Print(
 	const char				*inIdentifier,
 	UUtUns32				inFadeTimer)
 {
+#ifdef __SWITCH__
+    char switch_prompt[1024];
+    inString = COiSwitchControlPrompt(inString, switch_prompt, sizeof(switch_prompt));
+#endif
 	if (NULL != COgInGameSubtitleArea) {
 		COrTextArea_Print(COgInGameSubtitleArea, COcPriority_Content, COgDefaultTextShade, COgDefaultTextShadowShade, inString, inIdentifier, inFadeTimer);
 	}
