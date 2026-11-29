@@ -884,8 +884,17 @@ MSrTransform_EnvPointListToFrustumScreen_ActiveVertices(
 		m03, m13, m23, m33);
 
 
+#ifdef __SWITCH__
+    /* The legacy iterator's last argument is inclusive, whereas numPoints
+     * is a count. Use the bounded word iterator: no read beyond the bitset
+     * for exact multiples of 32, no transformation of vertex numPoints. */
+    UUmBitVector_Loop_Begin(i, numPoints, inActiveVerticesBV)
+    UUmBitVector_Loop_Test
+    {
+#else
 	UUmBitVector_ForEachBitSetDo(i, inActiveVerticesBV, numPoints)
 	{
+#endif
 		iX = worldPoints[i].x;
 		iY = worldPoints[i].y;
 		iZ = worldPoints[i].z;
@@ -917,6 +926,9 @@ MSrTransform_EnvPointListToFrustumScreen_ActiveVertices(
 
 		clipCodePtrs[i] = (UUtUns8) curClipCodeValue;
 	}
+#ifdef __SWITCH__
+    UUmBitVector_Loop_End
+#endif
 }
 
 static const float M3gBackfaceRemoveThreshold = -0.1f;

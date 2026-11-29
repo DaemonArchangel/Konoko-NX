@@ -12,6 +12,9 @@
 */
 
 #include <stdlib.h>
+#ifdef __SWITCH__
+#include <stdio.h>
+#endif
 #include <ctype.h>
 
 #include "BFW.h"
@@ -521,6 +524,23 @@ float	AKgIntToFloatXYZ[512] =
 // 4:3 at every aspect, and is rebuilt when the camera aspect changes.
 #define MAX_AKIRA_RAY_COLS 48
 static AKtRay AKgInternalRayStorage[MAX_AKIRA_RAYS * MAX_AKIRA_RAY_COLS];
+#ifdef __SWITCH__
+/* Opt-in diagnostic, not a final renderer mode. Retain previously seen
+ * geometry instead of aging it out. Still use raycasts, regular visibility
+ * capacity, and frustum clipping. Read the marker once per launch. */
+static UUtBool AKiSwitchHoldVisibility(void)
+{
+    static int mode = -1;
+    if (mode < 0) {
+        FILE *f = fopen("sdmc:/switch/oni/oni_visibility_hold.flag", "rb");
+        mode = f != NULL;
+        if (f) fclose(f);
+        UUrStartupMessage("[Switch visibility] temporal aging %s",
+            mode ? "disabled (diagnostic)" : "normal");
+    }
+    return mode ? UUcTrue : UUcFalse;
+}
+#endif
 static UUtUns32 AKgRayGridDivs = 0;
 static float AKgRayGridAspect = 0.f;
 
@@ -1672,6 +1692,9 @@ AKrEnvironment_StartFrame(
 				slow_aging= (slow_aging + 1) % (AKcNumTemperalFrames >> 1); // temporal?
 
 				if (0 == slow_aging) {
+#ifdef __SWITCH__
+                    if (!AKiSwitchHoldVisibility())
+#endif
 					AgeEnvironment(inEnvironment);
 				}
 			}

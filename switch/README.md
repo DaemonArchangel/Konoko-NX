@@ -303,3 +303,27 @@ The correction is a real GL state hazard, but its relationship to the observed
 artifacts is not yet established. The previous clipper remains in place for
 controlled comparison. If artifacts persist, isolate Akira visibility and
 object/geometry clipping with separate tests. No retail assets included.
+
+## Industrial lobby follow-up (2026-11-28)
+
+Hardware testing of 36e874a on stock data confirms a 24-bit depth buffer,
+masked frame depth clear correction and active bounded clipping. Level 2
+loads 9892 instances and its main script returns 0. The tester reports
+substantially improved lobby rendering, with transient glitches on stairs.
+No invalid projected vertex or visibility capacity warnings were recorded
+in the supplied startup log. Missing furniture references remain separate.
+
+Fix the environment active-vertex iteration's inclusive endpoint by using
+its bounded word iterator on Switch. This avoids reading one bit beyond the
+allocated vector when the vertex count is a multiple of 32 and avoids
+transforming a nonexistent vertex. Whether this affects visible glitches
+is unconfirmed. Depth clearing correction remains enabled.
+
+Optional A/B test: create an empty file named oni_visibility_hold.flag in
+sdmc:/switch/oni/ before launching. This disables temporal visibility aging,
+while retaining normal raycasting, frustum clipping and the existing visible
+GQ cap. Revisit the same staircase in a fresh session, then compare without
+the marker. It can increase workload and eventually hit the visibility cap;
+it is diagnostic only, not recommended for normal play. Delete the marker
+and restart to restore normal behavior. No game data or saves are modified
+by this marker. Log identifies selected mode and any cap overrun.
