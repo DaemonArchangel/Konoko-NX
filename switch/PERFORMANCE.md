@@ -2,6 +2,12 @@
 
 Baseline: 2756eaa (engine identical to 19459aa), validated client-array path unchanged. Experimental branch switch-performance-profile; no optimization or hardware measurements yet.
 
+## Stock-clock performance policy (maintainer directive, 2026-11-29)
+
+A playable experience at Nintendo's normal operating clocks is a non-negotiable project requirement. No mandatory CPU, GPU or memory overclock, no automatic clock changes, and no dependency on sys-clk or other clock-control tools. Normal handheld/docked frequency behavior is supported; do not force a docked clock profile in handheld mode. Optimize actual engine and driver workload, frame pacing and efficiency rather than increasing clock speeds. All release acceptance and comparative performance tests must use stock clocks, document hardware/power mode/quality and identify the build; explicitly distinguish reported settings from independently measured clock telemetry. Target the original Switch family (V1, V2, Lite, OLED); OLED testing is not proof of the other models. Aim toward consistent 60 FPS at maximum quality without sacrificing original visual fidelity, but this is an engineering aspiration, not a release guarantee. Retain the original quality slider for demanding scenes and user choice. Prioritize stable gameplay and visual correctness over benchmark gains.
+
+The maintainer reports no visual errors or downgrades during the revision 1 mesh batching tests on levels 3 and 4, and considers the optimization solid. This is positive hardware feedback for those scenes, not exhaustive validation. Preserve the measured gains and regression baseline; next investigate logging-induced stutter and remaining environment submission costs before considering broader changes.
+
 ## Build and capture
 
 Run Switch engine development build against this branch (Actions > Run workflow > branch), or compile with the established toolchain. ONI_SWITCH_PROFILE defaults ON on this branch; -DONI_SWITCH_PROFILE=OFF compiles hooks away. Back up current NRO and persist.dat, use application mode, stock data and stock clocks. Install the profiling artifact's oni.nro in sdmc:/switch/oni/oni.nro. It creates sdmc:/switch/oni/oni_profile.csv on first eligible gameplay frame, overwriting prior CSV. Batches of 120 rows are appended with no persistent SD handle; pause screen, win/lose transition and normal gameplay return flush the partial batch. Abrupt shutdown can lose up to 119 rows. Copy CSV before next launch. If the file fails to open/write, profiling disables itself. No remote telemetry.
