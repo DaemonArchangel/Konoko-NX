@@ -45,4 +45,11 @@ MSrVis_Block_Frustum_Quad(
 	UUtUns32		inVertex2Index,
 	UUtUns32		inVertex3Index);
 
+#ifdef __SWITCH__
+/* Uses the currently installed gqVertexData arrays; callers must reserve
+ * M3cExtraCoords scratch entries after their source points and UVs. */
+void MSrSwitchClipSplitTriangle(const M3tTriSplit *tri, UUtUns32 numPoints,
+                                  UUtUns32 numUVs);
+#endif
+
 #endif /* MS_GC_METHOD_ENV_H */

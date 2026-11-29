@@ -150,7 +150,7 @@ static MStSwitchClipVertex MSiSwitchClipIntersect(
     return v;
 }
 
-static void MSiSwitchClipTriangle(const M3tTriSplit *tri, UUtUns32 numPoints,
+void MSrSwitchClipSplitTriangle(const M3tTriSplit *tri, UUtUns32 numPoints,
                                   UUtUns32 numUVs)
 {
     enum { Capacity = 16 };
@@ -555,7 +555,7 @@ MSrGeomContext_Method_Env_DrawGQList(
 			}
 			else if (clip_code[0/*1*/] | clip_code[1/*2*/] | clip_code[2/*3*/]) {
 #ifdef __SWITCH__
-                MSiSwitchClipTriangle(&tri, numPoints, numTextureCoords);
+                MSrSwitchClipSplitTriangle(&tri, numPoints, numTextureCoords);
 #else
 				MSrEnv_Clip_Tri(
 					&tri,
@@ -588,7 +588,7 @@ MSrGeomContext_Method_Env_DrawGQList(
 			}
 			else if (clip_code[0/*3*/] | clip_code[2/*0*/] | clip_code[3/*1*/]) {
 #ifdef __SWITCH__
-                MSiSwitchClipTriangle(&tri, numPoints, numTextureCoords);
+                MSrSwitchClipSplitTriangle(&tri, numPoints, numTextureCoords);
 #else
 				MSrEnv_Clip_Tri(
 					&tri,

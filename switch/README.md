@@ -353,3 +353,24 @@ triangles (revision 2). Remove the marker after testing. This may cost more
 CPU draw submissions. Back up the working NRO. Neither change is hardware
 validated. One isolated OpenAL AL_INVALID_OPERATION was also recorded;
 track independently of graphics.
+
+## Confirmed primitive A/B and mesh/decal clipping (2026-11-28)
+
+Two stock level 2 test sessions at 22:22 and 22:24 confirm triangle fan
+and explicit triangles (revision 2) respectively, with normal visibility and
+masked depth clear in both. Tester reports identical remaining errors. No
+invalid projected vertex or visible-GQ cap warnings. Keep original fan mode
+and remove diagnostic marker files. One isolated OpenAL error remains separate.
+
+The mesh draw setup set maxClipVertices from a 0x5555 sentinel instead of
+pointArray->numPoints, defeating the intended scratch bound. Correct it to
+min(real vertex count + M3cExtraCoords, M3cMaxObjVertices) on Switch and add
+release-build allocation guards to recursive object triangle/quad clipping.
+This is a proven source defect, not proof of an overflow in the supplied run.
+Decals still used the old environment recursive clipper with temporary arrays;
+use the bounded split-triangle clipper already used for world geometry, with
+three source points/UVs and existing scratch storage. Avoid assigning the
+object UV pointer to the decal's stack-local array on Switch. Log the first
+clipped decal and any object scratch exhaustion. No change to assets, depth
+clear, visibility or normal primitive submission. These changes need CI and
+hardware validation; no claim that they resolve the remaining artifacts.

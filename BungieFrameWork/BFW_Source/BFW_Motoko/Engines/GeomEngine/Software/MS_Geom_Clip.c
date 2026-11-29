@@ -1860,6 +1860,21 @@ MSrClip_Line(
 	#endif
 }
 
+#ifdef __SWITCH__
+static UUtBool MSiSwitchClipHasRoom(UUtUns32 needed)
+{
+    UUtUns32 next = MSgGeomContextPrivate->objectVertexData.newClipVertexIndex;
+    UUtUns32 limit = UUmMin(MSgGeomContextPrivate->objectVertexData.maxClipVertices,
+                           M3cMaxObjVertices);
+    static unsigned reports = 0;
+    if (next <= limit && needed <= limit - next) return UUcTrue;
+    if (reports++ < 16)
+        UUrStartupMessage("[Switch object clip] scratch exhausted next=%u limit=%u need=%u",
+                         (unsigned)next, (unsigned)limit, (unsigned)needed);
+    return UUcFalse;
+}
+#endif
+
 void
 MSrClip_Triangle(
 	UUtUns32		inVIndex0,
@@ -1889,6 +1904,9 @@ MSrClip_Triangle(
 		return;
 	}
 
+#ifdef __SWITCH__
+    if (!MSiSwitchClipHasRoom(2)) return;
+#endif
 	newVIndex0 = MSgGeomContextPrivate->objectVertexData.newClipVertexIndex++;
 	newVIndex1 = MSgGeomContextPrivate->objectVertexData.newClipVertexIndex++;
 
@@ -2157,6 +2175,9 @@ MSrClip_Quad(
 		return;
 	}
 
+#ifdef __SWITCH__
+    if (!MSiSwitchClipHasRoom(2)) return;
+#endif
 	newVIndex0 = MSgGeomContextPrivate->objectVertexData.newClipVertexIndex++;
 	newVIndex1 = MSgGeomContextPrivate->objectVertexData.newClipVertexIndex++;
 

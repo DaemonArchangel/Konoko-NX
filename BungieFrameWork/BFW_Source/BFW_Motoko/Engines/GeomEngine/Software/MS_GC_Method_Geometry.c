@@ -21,6 +21,9 @@
 
 #include "MS_GC_Private.h"
 #include "MS_GC_Method_Geometry.h"
+#ifdef __SWITCH__
+#include "MS_GC_Method_Env.h"
+#endif
 #include "MS_GC_Method_State.h"
 #include "MS_GC_Env_Clip.h"
 #include "MS_Geom_Clip.h"
@@ -1305,7 +1308,11 @@ MSrGeomContext_Method_Geometry_Draw(
 		MSgGeomContextPrivate->objectVertexData.newClipTextureIndex = 0x5555; // garbage
 		MSgGeomContextPrivate->objectVertexData.newClipVertexIndex = 0x5555; // garbage - will be set later
 		MSgGeomContextPrivate->objectVertexData.maxClipVertices =
+#ifdef __SWITCH__
+            UUmMin(inGeometryObject->pointArray->numPoints + M3cExtraCoords, M3cMaxObjVertices);
+#else
 			MSgGeomContextPrivate->objectVertexData.newClipVertexIndex + M3cExtraCoords;
+#endif
 		MSgGeomContextPrivate->objectVertexData.maxClipTextureCords = 0;
 
 	if(MSgGeomContextPrivate->stateInt[M3cGeomStateIntType_Appearance] == M3cGeomState_Appearance_Texture)
@@ -2969,8 +2976,10 @@ MSrGeomContext_Method_Decal_Draw(
 		M3rDraw_State_SetInt(M3cDrawStateIntType_NumRealVertices,	vert_count);
 		M3rDraw_State_SetPtr(M3cDrawStatePtrType_BaseTextureMap,	inDecal->texture);
 		M3rDraw_State_SetPtr(M3cDrawStatePtrType_TextureCoordArray,	texture_coords);
+#ifndef __SWITCH__
 		MSgGeomContextPrivate->objectVertexData.textureCoords		= texture_coords;
 		MSgGeomContextPrivate->objectVertexData.newClipVertexIndex	= 4;
+#endif
 
 		orig_screen_points											= MSgGeomContextPrivate->gqVertexData.screenPoints;
 		orig_frustum_points											= MSgGeomContextPrivate->gqVertexData.frustumPoints;
@@ -3014,7 +3023,18 @@ MSrGeomContext_Method_Decal_Draw(
 				tri.shades[1]					= shades[index1];
 				tri.shades[2]					= shades[index2];
 
+#ifdef __SWITCH__
+                static UUtBool reported_decal_clip = UUcFalse;
+                if (!reported_decal_clip) {
+                    UUrStartupMessage("[Switch clip] bounded decal clipper active");
+                    reported_decal_clip = UUcTrue;
+                }
+                // Local UV storage has 100 entries; the object point arrays
+                // have M3cMaxObjVertices. Only slots 0..2 hold source data.
+                MSrSwitchClipSplitTriangle(&tri, 3, 3);
+#else
 				MSrEnv_Clip_Tri( &tri, clip_codes[0], clip_codes[1], clip_codes[2], 0 );
+#endif
 				//MSrClip_Triangle( 0, 1, 2, clip_codes[0], clip_codes[1], clip_codes[2], 0);
 			}
 			else
