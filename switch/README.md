@@ -327,3 +327,29 @@ the marker. It can increase workload and eventually hit the visibility cap;
 it is diagnostic only, not recommended for normal play. Delete the marker
 and restart to restore normal behavior. No game data or saves are modified
 by this marker. Log identifies selected mode and any cap overrun.
+
+## Visibility A/B result and primitive isolation (2026-11-28)
+
+The tester reports no meaningful difference between normal and hold modes;
+normal seemed more stable. Both startup sessions show the masked depth clear
+and bounded clipper messages but neither contains the expected visibility
+mode message. Therefore the hold-mode activation is not verified. Keep normal
+visibility as the default and remove oni_visibility_hold.flag. The mode is
+now reported at frame start, and an actual aging skip has its own log entry.
+
+A separate OpenGL state bug: gl_private_state_update cleared texture0 even
+when a valid base texture was present in the full state snapshot, solely
+because the base pointer dirty bit was clear. On Switch use the current
+snapshot and explicitly restore NULL base maps during sorted replay. This
+is a texture-state correction, not proof of the stretched-geometry cause.
+
+Optional new diagnostic: with oni_visibility_hold.flag absent, run normally,
+then place an empty oni_triangles.flag alongside oni.nro, restart, and revisit
+the same spot. The second run uses the engine's existing two-triangle helper
+for fully visible environment quads, preserving vertex/UV/shade order; clipped
+triangles, meshes, and visibility are unchanged. The actual environment draw
+entry logs [Switch submission] environment quads=triangle fan or explicit
+triangles (revision 2). Remove the marker after testing. This may cost more
+CPU draw submissions. Back up the working NRO. Neither change is hardware
+validated. One isolated OpenAL AL_INVALID_OPERATION was also recorded;
+track independently of graphics.

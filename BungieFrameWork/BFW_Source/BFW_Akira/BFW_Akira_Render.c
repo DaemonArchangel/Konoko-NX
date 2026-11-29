@@ -1614,6 +1614,10 @@ AKrEnvironment_StartFrame(
 
 	//return UUcError_None;
 
+#ifdef __SWITCH__
+    /* Report requested mode at frame start, not only when aging runs. */
+    (void)AKiSwitchHoldVisibility();
+#endif
 	debugState = M3rGeom_State_Get(M3cGeomStateIntType_DebugMode);
 
 	if(AKgDrawGhostGQs)
@@ -1693,7 +1697,13 @@ AKrEnvironment_StartFrame(
 
 				if (0 == slow_aging) {
 #ifdef __SWITCH__
-                    if (!AKiSwitchHoldVisibility())
+                    if (AKiSwitchHoldVisibility()) {
+                        static UUtBool reported_skip = UUcFalse;
+                        if (!reported_skip) {
+                            UUrStartupMessage("[Switch visibility] aging skip applied");
+                            reported_skip = UUcTrue;
+                        }
+                    } else
 #endif
 					AgeEnvironment(inEnvironment);
 				}

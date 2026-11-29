@@ -132,12 +132,18 @@ M3iSort_Draw_SetState(
 	M3rDraw_State_SetInt(
 		M3cDrawStateIntType_FrameBufferBlendWithConstantAlpha,
 		inState->blend_with_constant_alpha);
+#ifdef __SWITCH__
+    /* Replay the full saved base map, including NULL, rather than inheriting
+     * the preceding sorted object's texture. */
+    M3rDraw_State_SetPtr(M3cDrawStatePtrType_BaseTextureMap, inState->textureMap);
+#else
 	if(inState->textureMap != NULL)
 	{
 		M3rDraw_State_SetPtr(
 			M3cDrawStatePtrType_BaseTextureMap,
 			inState->textureMap);
 	}
+#endif
 }
 
 static void

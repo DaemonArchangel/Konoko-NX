@@ -375,12 +375,29 @@ static UUtError gl_private_state_update(
 	}
 
 	// setup texture maps
+#ifdef __SWITCH__
+    /* The manager passes a full state snapshot, with separate dirty flags.
+     * Recompute the texture from the snapshot even when only another state
+     * changed. Otherwise resetting texture0 below silently loses the map. */
+    static UUtBool reported_retained_texture = UUcFalse;
+    if (!reported_retained_texture &&
+        !(in_state_ptr_flags & (1 << M3cDrawStatePtrType_BaseTextureMap)) &&
+        in_state_ptr[M3cDrawStatePtrType_BaseTextureMap] != NULL &&
+        in_state_int[M3cDrawStateIntType_Appearence] != M3cDrawState_Appearence_Gouraud &&
+        in_state_int[M3cDrawStateIntType_Fill] == M3cDrawState_Fill_Solid) {
+        UUrStartupMessage("[Switch texture] retained unchanged base map across state update");
+        reported_retained_texture = UUcTrue;
+    }
+#endif
 	gl->texture0= gl->texture1= NULL;
 
 	// set base texture map
 	if ((in_state_int[M3cDrawStateIntType_Appearence] != M3cDrawState_Appearence_Gouraud) &&
-		(in_state_int[M3cDrawStateIntType_Fill] == M3cDrawState_Fill_Solid) &&
-		(in_state_ptr_flags & (1 << M3cDrawStatePtrType_BaseTextureMap)))
+		(in_state_int[M3cDrawStateIntType_Fill] == M3cDrawState_Fill_Solid)
+#ifndef __SWITCH__
+		&& (in_state_ptr_flags & (1 << M3cDrawStatePtrType_BaseTextureMap))
+#endif
+		)
 	{
 		// set texture0 to this base map
 		gl->texture0= (M3tTextureMap*)in_state_ptr[M3cDrawStatePtrType_BaseTextureMap];

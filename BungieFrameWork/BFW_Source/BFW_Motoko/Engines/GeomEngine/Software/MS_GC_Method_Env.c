@@ -31,6 +31,7 @@
 #include "Akira_Private.h"
 #ifdef __SWITCH__
 #include <math.h>
+#include <stdio.h>
 #endif
 
 extern UUtUns16		MSgLightMapMode;
@@ -82,6 +83,21 @@ static void M3rDraw_Quad_Nvidia_Cheats(M3tQuadSplit *inQuad)
 }
 
 #ifdef __SWITCH__
+/* Opt-in driver/primitive isolation. Same vertex order as GL_TRIANGLE_FAN.
+ * Read once from the actual environment draw entry point. */
+static UUtBool MSiSwitchExplicitTriangles(void)
+{
+    static int mode = -1;
+    if (mode < 0) {
+        FILE *f = fopen("sdmc:/switch/oni/oni_triangles.flag", "rb");
+        mode = f != NULL;
+        if (f) fclose(f);
+        UUrStartupMessage("[Switch submission] environment quads=%s (revision 2)",
+            mode ? "explicit triangles" : "triangle fan");
+    }
+    return mode ? UUcTrue : UUcFalse;
+}
+
 /* Clip each convex environment triangle in homogeneous coordinates.
  * Six half-spaces can add at most six vertices to a triangle. Use a bounded
  * local polygon rather than recursive split cases and shared scratch indices.
@@ -256,6 +272,9 @@ MSrGeomContext_Method_Env_DrawGQList(
 	UUtUns16				reflectionPlaneIndex = 700;
 
 	static UUtBool			flash = 0;
+#ifdef __SWITCH__
+    const UUtBool explicit_triangles = MSiSwitchExplicitTriangles();
+#endif
 
 	UUmAssertReadPtr(MSgGeomContextPrivate, sizeof(MSgGeomContextPrivate));
 
@@ -585,6 +604,11 @@ MSrGeomContext_Method_Env_DrawGQList(
 		}
 		else
 		{
+#ifdef __SWITCH__
+            if (explicit_triangles)
+                M3rDraw_Quad_Nvidia_Cheats(&curGQGeneral->m3Quad);
+            else
+#endif
 			M3rDraw_Quad(&curGQGeneral->m3Quad);
 		}
 	}
