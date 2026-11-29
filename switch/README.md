@@ -403,3 +403,26 @@ The particle flag does not disable simulation, but skips render-time particle
 bookkeeping, so use only for short diagnostic runs. Decals and sky lens flare
 are not suppressed. Missing translucent surfaces in the second diagnostic are
 expected. Remove markers after testing. These are not release settings.
+
+## Effects isolation result and GL frontend experiment (2026-11-28)
+
+Tester reports identical corruption in level 3 with normal rendering, either
+of the effects flags, and both together. Startup sessions at 22:54:26,
+22:55:36 and 22:56:19 explicitly confirm off/off, on/off and off/on;
+normal on/on is reported but not in the supplied log. No GL, clipping
+scratch exhaustion, invalid vertex or alpha-capacity diagnostics appear.
+This deprioritizes P3rDisplay and environment alpha as necessary causes;
+particle simulation, decals, other transparent objects and sky remain active.
+
+Previous fan/triangle A/B still used immediate-mode GL for both paths.
+New optional oni_gl_arrays.flag selects client arrays for the split and
+unified textured vertex-color polygon modes (including world geometry).
+The same screen coordinates, color, alpha and projective UVs are submitted
+through glDrawArrays instead of glBegin/glEnd; no projection or asset changes.
+Other modes (including sprites, flat and reflection passes) retain the old
+path. New core compatibility entry points are loaded via SDL. Logs distinguish
+selected frontend and first actual client-array draw. Remove old diagnostic
+flags, launch with oni_gl_arrays.flag and revisit the level 3 opening. If the
+artifacts persist, a more complete CPU-side vertex/UV index audit and a
+standalone Mesa reproduction are preferable to further speculative fixes.
+Client arrays are a diagnostic, not yet a measured performance improvement.

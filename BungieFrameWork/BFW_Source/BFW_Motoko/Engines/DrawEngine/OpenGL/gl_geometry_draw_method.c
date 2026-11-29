@@ -113,6 +113,27 @@ static void FUNCTION_NAME (
 #endif
 	}
 
+#ifdef __SWITCH__
+    if (gl_switch_use_arrays() &&
+        (gl->geom_draw_mode == _geom_draw_mode_split ||
+         gl->geom_draw_mode == _geom_draw_mode_default)) {
+        GLSwitchVertex vertices[NUM_VERTICES];
+        if (gl->geom_draw_mode == _geom_draw_mode_split) {
+            const GEOM_SPLIT_TYPE *split = (const GEOM_SPLIT_TYPE *)in_geom;
+            for (i = 0; i < NUM_VERTICES; ++i)
+                gl_switch_array_vertex(&vertices[i], our_screen_points[i],
+                    &base_texture_coords[split->baseUVIndices.indices[i]], split->shades[i]);
+        } else {
+            for (i = 0; i < NUM_VERTICES; ++i)
+                gl_switch_array_vertex(&vertices[i], our_screen_points[i],
+                    &base_texture_coords[in_geom->indices[i]], vertex_shades[in_geom->indices[i]]);
+        }
+        gl_set_textures(gl->texture0, NULL, NONE, NONE);
+        gl_switch_draw_arrays(GEOMETRY_MODE, vertices, NUM_VERTICES);
+        return;
+    }
+#endif
+
 	switch (gl->geom_draw_mode)
 	{
 		case _geom_draw_mode_default:

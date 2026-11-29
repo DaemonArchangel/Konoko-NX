@@ -11,6 +11,7 @@
 #include "gl_engine.h"
 #ifdef __SWITCH__
 #include <math.h>
+#include <stdio.h>
 #endif
 #include "BFW_MathLib.h"
 #include "Oni_Motoko.h" // for graphics quality
@@ -798,6 +799,73 @@ static UUtBool gl_support_depth_reads(
 {
 	return (!gl->depth_buffer_reads_disabled);
 }
+
+#ifdef __SWITCH__
+/* Independent submission experiment: identical screen-space positions,
+ * homogeneous texture coordinates and colors, different Mesa frontend.
+ * No VBOs, shaders or changed projection. */
+typedef struct {
+    GLfloat position[3];
+    GLfloat texcoord[4];
+    GLubyte color[4];
+} GLSwitchVertex;
+
+static UUtBool gl_switch_use_arrays(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        FILE *f = fopen("sdmc:/switch/oni/oni_gl_arrays.flag", "rb");
+        enabled = f != NULL;
+        if (f) fclose(f);
+        UUrStartupMessage("[Switch submission] GL geometry frontend=%s (revision 4)",
+                          enabled ? "client arrays" : "immediate mode");
+    }
+    return enabled ? UUcTrue : UUcFalse;
+}
+
+static void gl_switch_array_vertex(GLSwitchVertex *out,
+                                  const M3tPointScreen *point,
+                                  const M3tTextureCoord *uv,
+                                  UUtUns32 shade)
+{
+    out->position[0] = point->x;
+    out->position[1] = point->y;
+    out->position[2] = ZCOORD(point->z);
+    out->texcoord[0] = uv->u * point->invW;
+    out->texcoord[1] = uv->v * point->invW;
+    out->texcoord[2] = 0.0f;
+    out->texcoord[3] = point->invW;
+    out->color[0] = (GLubyte)(shade >> 16);
+    out->color[1] = (GLubyte)(shade >> 8);
+    out->color[2] = (GLubyte)shade;
+    out->color[3] = gl->constant_color.a;
+}
+
+static void gl_switch_draw_arrays(GLenum mode, GLSwitchVertex *vertices,
+                                  GLsizei count)
+{
+    static UUtBool reported_draw = UUcFalse;
+    if (!reported_draw) {
+        UUrStartupMessage("[Switch submission] first client-array polygon drawn");
+        reported_draw = UUcTrue;
+    }
+    GL_FXN(glEnableClientState)(GL_VERTEX_ARRAY);
+    GL_FXN(glEnableClientState)(GL_COLOR_ARRAY);
+    GL_FXN(glEnableClientState)(GL_TEXTURE_COORD_ARRAY);
+    GL_FXN(glVertexPointer)(3, GL_FLOAT, sizeof(*vertices), vertices[0].position);
+    GL_FXN(glColorPointer)(4, GL_UNSIGNED_BYTE, sizeof(*vertices), vertices[0].color);
+    GL_FXN(glTexCoordPointer)(4, GL_FLOAT, sizeof(*vertices), vertices[0].texcoord);
+    GL_FXN(glDrawArrays)(mode, 0, count);
+    GL_FXN(glDisableClientState)(GL_TEXTURE_COORD_ARRAY);
+    GL_FXN(glDisableClientState)(GL_COLOR_ARRAY);
+    GL_FXN(glDisableClientState)(GL_VERTEX_ARRAY);
+    /* Array draws leave the current attributes unspecified. Restore the
+     * values the equivalent immediate-mode draw would have left. */
+    const GLSwitchVertex *last = &vertices[count - 1];
+    GL_FXN(glColor4ub)(last->color[0], last->color[1], last->color[2], last->color[3]);
+    GL_FXN(glTexCoord4f)(last->texcoord[0], last->texcoord[1], last->texcoord[2], last->texcoord[3]);
+}
+#endif
 
 // gl_triangle()
 #define GEOM_TYPE M3tTri

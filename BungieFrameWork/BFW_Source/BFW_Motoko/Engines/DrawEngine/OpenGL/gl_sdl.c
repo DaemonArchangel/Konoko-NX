@@ -194,6 +194,11 @@ static UUtBool gl_switch_load_required_api(void)
     LOAD_REQUIRED(glDrawBuffer);
     LOAD_REQUIRED(glEnable);
     LOAD_REQUIRED(glEnableClientState);
+    LOAD_REQUIRED(glDisableClientState);
+    LOAD_REQUIRED(glVertexPointer);
+    LOAD_REQUIRED(glColorPointer);
+    LOAD_REQUIRED(glTexCoordPointer);
+    LOAD_REQUIRED(glDrawArrays);
     LOAD_REQUIRED(glEnd);
     LOAD_REQUIRED(glFogf);
     LOAD_REQUIRED(glFogfv);
