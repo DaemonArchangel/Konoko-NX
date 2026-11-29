@@ -13,6 +13,9 @@
 #include "Oni.h"
 #include "Oni_Bink.h"
 #include "Oni_Platform.h"
+#ifdef __SWITCH__
+extern void ONrSwitchMovie_Play(const char *path, UUtWindow window);
+#endif
 
 #if defined(__APPLE__) && UUmSDL
 #include "Oni_Cinematic_macOS.h"
@@ -27,7 +30,18 @@ ONrMovie_Play(
 	char						*inMovieName,
 	BKtScale					inScale)
 {
-#if defined(__APPLE__) && UUmSDL
+#if defined(__SWITCH__)
+    BFtFileRef *movie_ref = NULL;
+    UUtError error = BFrFileRef_DuplicateAndAppendName(&ONgGameDataFolder, inMovieName, &movie_ref);
+    if (error == UUcError_None && movie_ref) {
+        ONrSwitchMovie_Play(BFrFileRef_GetFullPath(movie_ref), ONgPlatformData.gameWindow);
+        BFrFileRef_Dispose(movie_ref);
+    } else {
+        UUrStartupMessage("[Switch movie] missing or invalid asset: %s (err=%u)", inMovieName, (unsigned)error);
+    }
+    (void)inScale;
+    return UUcError_None;
+#elif defined(__APPLE__) && UUmSDL
 	// macOS: native AVFoundation playback replaces the (dead) Bink path (#31).
 	// "intro.bik" -> play "intro.mov" from the app bundle Resources/.
 	// A missing asset is a graceful no-op so it never blocks startup.
@@ -87,6 +101,9 @@ ONrMovie_Play_Hardware(
 	char						*inMovieName,
 	BKtScale					inScale)
 {
+#ifdef __SWITCH__
+    return ONrMovie_Play(inMovieName, inScale);
+#else
 	UUtError					error;
 	UUtWindow					window;
 	BFtFileRef					*dir_ref;
@@ -114,6 +131,7 @@ ONrMovie_Play_Hardware(
 	movie_ref = NULL;
 
 	return UUcError_None;
+#endif
 }
 
 // ----------------------------------------------------------------------

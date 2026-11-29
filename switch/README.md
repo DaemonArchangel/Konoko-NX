@@ -570,3 +570,26 @@ These are existing engine settings, not new Switch-specific changes.
 Prioritize campaign and checkpoint validation, prerendered movies, remaining
 compatibility issues and packaging/licensing review. Preserve this successful
 build as the regression baseline. Documentation only; no engine changes.
+
+## Prerendered cinematics: first Switch FFmpeg implementation
+
+Original Bink intro.bik/outro.bik were silently skipped: the legacy BINK_VIDEO
+path is disabled on ARM64. Add a Switch-only FFmpeg demux/decode player with
+stdio-backed AVIO for sdmc paths, RGBA conversion, aspect-correct letterboxing
+at the drawable size, and a temporary SDL desktop GL context. It uses OpenAL
+queued stereo PCM on the existing audio context, with bounded queue waits;
+if audio is unavailable the video continues and logs that limitation. Video
+pacing uses frame timestamps (fallback nominal frame rate); A/V sync and
+suspend behavior require hardware testing. Controller button/key presses
+skip playback. Missing movie files are nonfatal. Preserve normal game renderer
+and original intro/outro triggers; the ending still runs after Motoko teardown.
+
+Supply your own original intro.bik and outro.bik in GameDataFolder. Start the
+app without markers to test intro, then restart and press a controller button
+to test skip. For an easy ending-video test create an empty oni_test_outro.flag
+alongside oni.nro; it plays outro instead of intro at startup and then opens
+the normal menu. Delete it after the preview. The actual final-victory teardown
+path still requires testing. Logs include [Switch movie] opening, decoder/audio
+availability, first frame, and completion/skip frame counts. No shipped movies.
+FFmpeg link dependencies now include avformat, swscale and swresample; retain
+private-testing-only status pending dependency/source licensing review.

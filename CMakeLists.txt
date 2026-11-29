@@ -121,7 +121,7 @@ if (Platform_SDL)
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(SWITCH_SDL REQUIRED sdl2)
         pkg_check_modules(SWITCH_AL REQUIRED openal)
-        pkg_check_modules(SWITCH_AV REQUIRED libavcodec libavutil)
+        pkg_check_modules(SWITCH_AV REQUIRED libavformat libavcodec libswscale libswresample libavutil)
         set(SDL2_INCLUDE_DIRS "${SWITCH_SDL_INCLUDE_DIRS};${ONI_SWITCH_PORTLIBS}/include")
         set(OPENAL_INCLUDE_DIR "${SWITCH_AL_INCLUDE_DIRS}")
         # SDL's installed headers may be flat or SDL2-prefixed. The source

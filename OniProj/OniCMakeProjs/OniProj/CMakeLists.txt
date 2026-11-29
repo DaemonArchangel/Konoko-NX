@@ -572,6 +572,7 @@ if(Platform_SDL)
         # This is an initial compatibility selector, not a claim Horizon is Linux;
         # __SWITCH__ gates Horizon-specific code and no __linux__ macro is forged.
         target_compile_definitions(Oni PRIVATE UUmPlatform=UUmPlatform_Linux)
+        target_sources(Oni PRIVATE ../../OniGameSource/Platform_SDL/Oni_Cinematic_Switch.c)
         target_include_directories(Oni PRIVATE ${SWITCH_AV_INCLUDE_DIRS})
         target_link_libraries(Oni PRIVATE
             -Wl,--start-group

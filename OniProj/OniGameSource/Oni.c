@@ -1471,6 +1471,14 @@ ONiMain(
 	 */
 		if (!ONgCommandLine.sweepMode)
 		{
+#ifdef __SWITCH__
+            FILE *test_outro = fopen("sdmc:/switch/oni/oni_test_outro.flag", "rb");
+            if (test_outro) {
+                fclose(test_outro);
+                UUrStartupMessage("[Switch movie] developer outro preview");
+                ONrMovie_Play("outro.bik", BKcScale_Fill_Window);
+            } else
+#endif
 			ONrMovie_Play("intro.bik", BKcScale_Fill_Window);
 		}
 #endif
