@@ -426,3 +426,35 @@ flags, launch with oni_gl_arrays.flag and revisit the level 3 opening. If the
 artifacts persist, a more complete CPU-side vertex/UV index audit and a
 standalone Mesa reproduction are preferable to further speculative fixes.
 Client arrays are a diagnostic, not yet a measured performance improvement.
+
+## Rendering breakthrough: client arrays become the Switch default (2026-11-28)
+
+Hardware-tested baseline: bb885acd7ecee617ec65809a28596d31791b8f52,
+CI run 46213713651. The tester used oni_gl_arrays.flag and revisited the
+Bio-Research Lab level 3 opening with stock Windows data. They reported no
+stretched or missing geometry in the previously severe corruption scene,
+with the boss's plasma particles, police sirens and alpha effects intact.
+Startup log confirms client arrays (revision 4), first actual client-array
+polygon, normal visibility, triangle fans, particle draw=on and environment
+alpha=on. No GL runtime, vertex, clip exhaustion or visibility-cap warnings
+were recorded. Existing missing instance and particle emitter warnings
+remain separate. This is strong evidence implicating the old submission
+path or its interaction with GL state, not a proven internal Mesa bug or
+full campaign graphics validation.
+
+Tester estimates roughly 60 FPS in lighter views and 25 FPS facing the
+heavy effects scene, with stable and playable behavior. These are subjective
+estimates, not instrumented benchmarks. The current client-array path makes
+one draw call, three pointer setups and several enable/disable and attribute
+restoration calls per polygon. This is a plausible CPU/driver overhead source,
+not yet a profiled bottleneck. Preserve this baseline before optimizing.
+
+Client arrays are now the default on Switch; oni_gl_arrays.flag is obsolete
+and can be removed. No effects are disabled by default. For developer-only
+comparison, oni_gl_immediate.flag opts back into the original corruption-prone
+path. Delete it and restart to restore the default. All other rendering modes
+and previous correctness changes are unchanged. This default-only change
+needs CI and a short no-marker regression test. Next performance work should
+measure frame times and draw counts, then batch compatible polygons while
+preserving order and all state boundaries; no effects reductions or clock
+changes are required for this baseline.

@@ -814,10 +814,12 @@ static UUtBool gl_switch_use_arrays(void)
 {
     static int enabled = -1;
     if (enabled < 0) {
-        FILE *f = fopen("sdmc:/switch/oni/oni_gl_arrays.flag", "rb");
-        enabled = f != NULL;
+        /* Hardware-tested workaround is now the default. Keep the old
+         * path available only for controlled regression/driver tests. */
+        FILE *f = fopen("sdmc:/switch/oni/oni_gl_immediate.flag", "rb");
+        enabled = f == NULL;
         if (f) fclose(f);
-        UUrStartupMessage("[Switch submission] GL geometry frontend=%s (revision 4)",
+        UUrStartupMessage("[Switch submission] GL geometry frontend=%s (revision 5)",
                           enabled ? "client arrays" : "immediate mode");
     }
     return enabled ? UUcTrue : UUcFalse;
