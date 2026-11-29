@@ -2,6 +2,10 @@
 
 Snapshot: 2026-11-29. Reviewed source revision: `19459aa8cd8fe26f03437f98d96adc5b51e0a518`. This document is an engineering continuity record, not a release announcement. Read it first when resuming work in a new chat or development session.
 
+## Active experimental branch — performance profiling (2026-11-29)
+
+The maintainer requested evidence-driven CPU/GPU bottleneck analysis. An isolated branch [switch-performance-profile](https://github.com/DaemonArchangel/Konoko-NX/tree/switch-performance-profile) was created from 2756eaa, with first instrumentation commit eabebee3e40cc7c6dc1d3699651be49c13e0f2fa. See [performance capture instructions](https://github.com/DaemonArchangel/Konoko-NX/blob/switch-performance-profile/switch/PERFORMANCE.md). The branch captures per-frame CSV timing, main-thread kernel execution ticks, optional asynchronous GL elapsed queries, draw/state/readback/sorted-object counts and nested engine phases. No rendering optimization or clock change made; stable engine code remains untouched. GPU span is not GPU busy percentage; no aggregate CPU usage claimed. Cross-build and hardware results must be verified before using the data or merging. Next step: build artifact, capture matched stock-clock quiet and heavy scenes at multiple graphics qualities, quantify overhead, analyze logs, then select an optimization.
+
 ## 1. Session protocol
 
 - Read this file, root README.md, switch/README.md, and recent commits before proposing changes. HISTORY.md describes inherited OniARM64 work; do not confuse upstream desktop validation with Switch validation.
