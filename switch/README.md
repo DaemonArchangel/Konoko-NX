@@ -1,7 +1,17 @@
 # Nintendo Switch (Horizon OS) development
 
-Status: initial diagnostic, **not a playable game build**. The standalone probe cross-build succeeded; no hardware validation has been performed yet. The target is native AArch64 homebrew on the
-original Switch family (original, Lite, OLED); retail data is user-provided.
+Status: playable development build, **not release-ready**. Hardware tests on
+Switch OLED confirm training and warehouse gameplay, stock-data progression
+to level 2, docked output, and HOME/sleep/resume. Geometry glitches remain.
+Original Switch and Lite have not been independently tested. The target is
+native AArch64 homebrew on the original Switch family; retail data is
+user-provided.
+
+**Recommended game data:** use an unmodified Windows retail Oni GameDataFolder
+at `sdmc:/switch/oni/GameDataFolder`. Do not mix files from different installs.
+Anniversary Edition and other mods are experimental, not supported baselines;
+AE had a reported level progression failure. Back up saves before changing
+data sets. Do not distribute the retail files with the NRO.
 
 ## Milestone 1: prove the graphics stack
 
@@ -274,3 +284,22 @@ that this is the sole cause. Added level-unload, progression and menu-load
 traces; return behavior unchanged in this diagnostic build. Reproduce the
 warehouse crane and capture startup.txt immediately after a failed transition
 before another launch overwrites it. Back up persist.dat before swapping data.
+
+## Stock campaign progression and rendering follow-up (2026-11-28)
+
+Hardware test of de0e4b8 confirms the bounded environment clipper was active,
+but geometry glitches persisted. Stock level 1 unload finished successfully;
+level 2 (9892 instances) loaded and its main script returned 0. The transition
+returned 0x0. Tester reports audio, portraits, in-engine cinematics, HOME /
+settings switching and sleep/wake all functioned on OLED. This is not exhaustive
+lifecycle or campaign validation. Missing furniture references still occur with
+stock data and require separate investigation.
+
+Next experiment: ensure glClear can actually clear depth even if the last draw
+pass disabled depth writes; save/restore the prior GL_DEPTH_WRITEMASK to avoid
+desynchronizing the state cache. Record actual framebuffer depth bits, first
+masked clear, invalid projected vertex samples, and visible-GQ cap overruns.
+The correction is a real GL state hazard, but its relationship to the observed
+artifacts is not yet established. The previous clipper remains in place for
+controlled comparison. If artifacts persist, isolate Akira visibility and
+object/geometry clipping with separate tests. No retail assets included.

@@ -1960,6 +1960,13 @@ forceDraw:
 	environmentPrivate->visGQ_Num = numVisible;
 
 	if (exceeded_max_visible_gqs_count > 0) {
+#ifdef __SWITCH__
+        static unsigned overflow_reports = 0;
+        if (overflow_reports++ < 8)
+            UUrStartupMessage("[Switch visibility] cap=%u dropped=%u total=%u",
+                (unsigned)AKcMaxVisibleGQs, (unsigned)exceeded_max_visible_gqs_count,
+                (unsigned)numGQs);
+#endif
 		COrConsole_Printf("Exceeded max visible GQs %d", exceeded_max_visible_gqs_count);
 	}
 

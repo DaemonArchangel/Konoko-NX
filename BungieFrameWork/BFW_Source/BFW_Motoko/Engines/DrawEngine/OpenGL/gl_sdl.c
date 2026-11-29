@@ -226,6 +226,9 @@ static UUtBool gl_switch_load_required_api(void)
         return UUcFalse;
     }
     UUrStartupMessage("[Switch] Required GL dispatch loaded: %s", (const char *)version);
+    GLint depth_bits = 0;
+    gl_api->glGetIntegerv(GL_DEPTH_BITS, &depth_bits);
+    UUrStartupMessage("[Switch depth] framebuffer depth bits=%d", (int)depth_bits);
     return UUcTrue;
 }
 #endif

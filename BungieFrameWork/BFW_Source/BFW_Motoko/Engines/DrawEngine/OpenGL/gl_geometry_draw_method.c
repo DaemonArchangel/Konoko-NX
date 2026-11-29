@@ -9,6 +9,9 @@
 /*---------- includes */
 
 #include "gl_engine.h"
+#ifdef __SWITCH__
+#include <math.h>
+#endif
 
 /*---------- macromania */
 
@@ -92,6 +95,22 @@ static void FUNCTION_NAME (
 	for (i=0; i<NUM_VERTICES; i++)
 	{
 		our_screen_points[i]= screen_points + in_geom->indices[i];
+#ifdef __SWITCH__
+        /* Diagnostic only. Limit output; do not change draw order or drop
+         * polygons. All legacy geometry, including object meshes, uses this
+         * submission path. Offscreen x/y alone is not proof of corruption. */
+        static unsigned invalid_points_logged = 0;
+        const M3tPointScreen *p = our_screen_points[i];
+        if (invalid_points_logged < 12 &&
+            (!isfinite(p->x) || !isfinite(p->y) || !isfinite(p->z) ||
+             !isfinite(p->invW) || p->invW <= 0.f ||
+             p->z < -0.001f || p->z > 1.001f)) {
+            ++invalid_points_logged;
+            UUrStartupMessage("[Switch vertex] n=%d mode=%d index=%u x=%g y=%g z=%g invW=%g",
+                NUM_VERTICES, (int)gl->geom_draw_mode, (unsigned)in_geom->indices[i],
+                (double)p->x, (double)p->y, (double)p->z, (double)p->invW);
+        }
+#endif
 	}
 
 	switch (gl->geom_draw_mode)

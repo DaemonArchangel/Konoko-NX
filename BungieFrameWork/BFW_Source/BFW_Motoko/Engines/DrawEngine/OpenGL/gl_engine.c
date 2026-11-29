@@ -563,8 +563,27 @@ static UUtError gl_frame_start(
 
 	if (gl->buffer_clear)
 	{
+#ifdef __SWITCH__
+        /* glClear respects the depth write mask. UI/translucent passes can
+         * leave it disabled, so stale depth from another camera/frame may
+         * reject otherwise visible world geometry. Restore the actual prior
+         * mask after clearing so the legacy state cache stays consistent. */
+        GLint previous_depth_mask = GL_TRUE;
+        static UUtBool logged_mask = UUcFalse;
+        GL_FXN(glGetIntegerv)(GL_DEPTH_WRITEMASK, &previous_depth_mask);
+        if (!previous_depth_mask) {
+            GL_FXN(glDepthMask)(GL_TRUE);
+            if (!logged_mask) {
+                UUrStartupMessage("[Switch depth] corrected masked frame depth clear");
+                logged_mask = UUcTrue;
+            }
+        }
+#endif
 		GL_FXN(glClearColor)(gl->clear_color.r, gl->clear_color.g, gl->clear_color.b, gl->clear_color.a);
 		GL_FXN(glClear)(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+#ifdef __SWITCH__
+        if (!previous_depth_mask) GL_FXN(glDepthMask)(GL_FALSE);
+#endif
 	}
 
 	// update fog if required
