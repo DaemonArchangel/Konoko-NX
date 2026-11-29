@@ -27,3 +27,37 @@ Compute median/p95/p99 of loop/interval, FPS as frames / elapsed time (not mean 
 ## Handoff
 
 Read DEVELOPMENT_HANDOFF.md and switch/README.md for established baseline. Existing upstream debug timing infrastructure informed phase selection but independent low-overhead CSV avoids enabling unrelated debug mode. Source-only first pass; build and hardware tests pending.
+
+
+## First on-device capture — 2026-11-29
+
+Build eabebee, CI 46288191928 success, artifact 15321251842. User provided oni_profile.csv, startup.txt, debugger.txt and key_config.txt. CSV has 22,674 frames, quality enum 4 throughout, level IDs 11 (15,613) and 3 (7,061). GPU queries successfully returned 2,834 unique samples; detailed_draw=0. Logs confirm 1280x720, Mesa 20.1.0-rc3 NV120 GL 4.3 compatibility, arrays rev5, normal visibility aging, particle/environment alpha enabled, intro skipped. No reported Switch GL error in supplied logs. No raw logs committed.
+
+Analysis: exclude four loops >=100 ms (frames 1=392.576, 3274=100.620, 15613=13134.397, 16141=128.210 ms), leaving 22,670 regular loops. Frame 15613 spans nested rendering during update/level selection (481,218 array draws); phase counters double count here. Exclusion is for representative throughput, not denial of stalls. Align interval_ms with preceding frame, exclude -1/discontinuous or different level. 22,666 valid regular-frame intervals, 540.822s; overall 41.91 FPS including CSV append overhead, 43.10 FPS excluding intervals with a recorded append. Not a matched benchmark and no clocks/power-mode telemetry. All data at quality 4; no quality A/B.
+
+| Metric | Level 11 | Level 3 |
+| --- | ---: | ---: |
+| Regular frames | 15610 | 7060 |
+| Interval FPS incl. logger | 42.85 | 39.97 |
+| Interval FPS excl. append | 44.10 | 41.04 |
+| Median loop ms | 21.477 | 23.618 |
+| p95 loop ms | 33.229 | 34.930 |
+| p99 loop ms | 43.686 | 41.400 |
+| Median main CPU ms | 20.970 | 22.867 |
+| Median main CPU occupancy % | 97.84 | 98.06 |
+| Median display ms | 19.385 | 22.041 |
+| Median character draw ms | 10.976 | 13.956 |
+| Median environment draw ms | 2.646 | 3.284 |
+| Median visibility ms | 2.665 | 2.077 |
+| Median update ms | 1.146 | 0.731 |
+| Median array draws | 1998 | 2279 |
+| Median state updates | 511 | 433 |
+| GPU elapsed median ms | 1.459 | 1.337 |
+| GPU elapsed p95 ms | 9.403 | 12.729 |
+| Correlation draws vs loop time | 0.937 | 0.939 |
+
+Combined regular-loop averages: 23.198 ms loop, 22.323 main CPU ms (96.23% aggregate runtime ratio); display 20.969 ms (90.39% of loop), character draw 12.038 (51.89%), env draw 3.595 (15.50%), visibility 2.600 (11.21%), overlay 1.750, update 1.158, sort replay 0.624, swap 0.338, particles draw 0.296, audio 0.039. Display subphases nested; do not add parent and children. No point visibility depth read occurred. Median GPU query 1.418 ms, p95 10.631, p99 16.162; query spans not raw GPU utilization. GPU limits in other scenes remain possible. Median per-frame CPU occupancy 97.9%, strong main-thread CPU rendering bottleneck evidence. Array count/loop correlation not causality: scene complexity increases transform, clipping, state changes, and submissions together. Per-polygon timing absent, so cannot assign all character draw time to GL calls. Lowest/highest draw quartiles: level 11 1213/2902 median draws and 16.730/28.198 ms median loop; level 3 1733/3209 draws and 18.339/31.778 ms. Current array frontend makes 12 GL calls per polygon plus other state changes.
+
+Profiler overhead: 189 observed CSV append timings, median 79.698 ms, total 15.057s, p95 92.973 ms; periodic logging causes hitching. Overall interval p99 51.384 ms vs 43.582 ms without recorded append. Future profiler should buffer larger captures or defer writes to safe points, avoid blocking gameplay and distinguish nested menu/load rendering from simulation frames. Existing upstream diagnostic logs [131] (396 lines) and [128] (108 lines) can also distort cutscene measurements. Debugger: 809 failed instance lookup lines, 11 emitter warnings, two AL_INVALID_OPERATION, one path graph correction, not shown to dominate runtime. Key config is unchanged input context.
+
+Next experiment: existing oni_perf_draw_timing.flag, matched checkpoint/camera at quality 4, one short capture and one flag-free control. Optionally CPU-only control. Measure array_submit_ms relative to display and loop (nested, inclusive), quantify overhead. Then target conservative array submission batching/state minimization if justified, preserve projective UV, colors, primitive semantics, draw order and existing corruption workaround. If array time is modest, instrument character transforms/clipping/lighting before redesign. No change to engine code in this analysis session. No measured speedup claimed.
