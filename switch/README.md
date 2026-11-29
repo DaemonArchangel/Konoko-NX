@@ -458,3 +458,31 @@ needs CI and a short no-marker regression test. Next performance work should
 measure frame times and draw counts, then batch compatible polygons while
 preserving order and all state boundaries; no effects reductions or clock
 changes are required for this baseline.
+
+## Default client-array renderer regression pass (2026-11-28)
+
+Hardware-tested baseline: 96f89106e0eb7b25ee21704bd8c9d256c4c421dc
+(CI run 46214424241, successful). Stock Windows data, Switch OLED. Startup
+session 23:12:37 confirms client arrays revision 5, first actual client-array
+polygon, normal visibility, triangle fans, particles on and environment
+alpha on. Level 3 (9505 instances) initialized successfully, unloaded, and
+level 2 (9892 instances) initialized successfully; both main scripts returned
+0. No Switch GL runtime error, invalid vertex, scratch exhaustion, alpha
+capacity or visibility cap diagnostics in the supplied startup log.
+
+Tester reports completing the Bio-Research Lab first chapter boss fight,
+including special attacks, power-up particles/alpha effects, and the scripted
+escape with a particle trail, without geometry corruption. The industrial
+level opening cutscene, previously problematic, also rendered without
+artifacts. The tester reports a seamless skybox on Switch where their PC
+Anniversary Edition installation shows black seams; this is a qualitative
+comparison across different assets/renderer/driver configurations, not a
+controlled proof of a skybox fix. No new measured FPS data. Preserve the
+working renderer as the baseline for future opt-in profiling and batching.
+
+Remaining diagnostics: 553 failed instance lookups, 11 particle emitter
+warnings, a path-graph connection correction, and one AL_INVALID_OPERATION
+in SS2rPlatform_SoundChannel_IsPlaying. No user-visible audio problem reported.
+These are separate open investigation items, not proof of failed gameplay.
+Full campaign, persistence and prerendered movie validation remain pending.
+This documentation-only update makes no engine changes.
