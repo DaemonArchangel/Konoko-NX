@@ -17,6 +17,7 @@ void ONSPEnd(unsigned ticks);
 void ONSPBreak(void);
 void ONSPFlush(void);
 void ONSPArray(unsigned vertices);
+void ONSPBatch(unsigned triangles);
 void ONSPState(void);
 void ONSPRead(void);
 void ONSPSorted(unsigned count);

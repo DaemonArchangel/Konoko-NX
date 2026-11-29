@@ -848,7 +848,7 @@ static void gl_switch_array_vertex(GLSwitchVertex *out,
     out->color[3] = gl->constant_color.a;
 }
 
-static void gl_switch_draw_arrays(GLenum mode, GLSwitchVertex *vertices,
+static void gl_switch_submit_arrays(GLenum mode, GLSwitchVertex *vertices,
                                   GLsizei count)
 {
     static UUtBool reported_draw = UUcFalse;
@@ -876,6 +876,68 @@ static void gl_switch_draw_arrays(GLenum mode, GLSwitchVertex *vertices,
     GL_FXN(glColor4ub)(last->color[0], last->color[1], last->color[2], last->color[3]);
     GL_FXN(glTexCoord4f)(last->texcoord[0], last->texcoord[1], last->texcoord[2], last->texcoord[3]);
     SP_ADD(SP_ARRAY_SUBMIT,submit_t);
+}
+
+/* Opt-in, bounded batches only inside the two unclipped, vertex-shaded
+ * mesh triangle loops. No deferred work survives the scope. No triangle
+ * reordering, fan conversion, shader or clipping changes. */
+#define GL_SWITCH_MESH_BATCH_VERTICES (256 * 3)
+static GLSwitchVertex mesh_batch_vertices[GL_SWITCH_MESH_BATCH_VERTICES];
+static unsigned mesh_batch_count;
+static UUtBool mesh_batch_active;
+
+static void gl_switch_mesh_batch_flush(void)
+{
+    if (mesh_batch_count) {
+        SP_CALL(ONSPBatch(mesh_batch_count / 3));
+        gl_switch_submit_arrays(GL_TRIANGLES, mesh_batch_vertices,
+                                (GLsizei)mesh_batch_count);
+        mesh_batch_count = 0;
+    }
+}
+
+void gl_switch_mesh_batch_begin(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        FILE *f = fopen("sdmc:/switch/oni/oni_gl_mesh_batch.flag", "rb");
+        enabled = f != NULL;
+        if (f) fclose(f);
+        UUrStartupMessage("[Switch mesh batch] %s (experimental revision 1)",
+                          enabled ? "opt-in requested" : "off");
+    }
+    /* Scope entry follows state commit, and loop performs triangle
+     * submission only. Skip additive textures and non-default modes. */
+    mesh_batch_active = enabled && gl && gl_switch_use_arrays() &&
+        gl->geom_draw_mode == _geom_draw_mode_default &&
+        gl->constant_color.a == 255 && gl->texture0 &&
+        !(gl->texture0->flags & M3cTextureFlags_Blend_Additive) &&
+        !gl->texture0->opengl_dirty;
+}
+
+void gl_switch_mesh_batch_end(void)
+{
+    gl_switch_mesh_batch_flush();
+    mesh_batch_active = UUcFalse;
+}
+
+static void gl_switch_draw_arrays(GLenum mode, GLSwitchVertex *vertices,
+                                  GLsizei count)
+{
+    if (mesh_batch_active && mode == GL_TRIANGLES && count == 3) {
+        if (mesh_batch_count + 3 > GL_SWITCH_MESH_BATCH_VERTICES)
+            gl_switch_mesh_batch_flush();
+#if defined(ONI_SWITCH_PROFILE)
+        uint64_t copy_t = ONSPActive && ONSPDetailedDraw ? ONSPNow() : 0;
+#endif
+        mesh_batch_vertices[mesh_batch_count++] = vertices[0];
+        mesh_batch_vertices[mesh_batch_count++] = vertices[1];
+        mesh_batch_vertices[mesh_batch_count++] = vertices[2];
+        SP_ADD(SP_ARRAY_SUBMIT,copy_t);
+        return;
+    }
+    gl_switch_mesh_batch_flush();
+    gl_switch_submit_arrays(mode, vertices, count);
 }
 #endif
 

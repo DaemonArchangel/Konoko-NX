@@ -23,6 +23,8 @@
 #include "MS_GC_Method_Geometry.h"
 #ifdef __SWITCH__
 #include "MS_GC_Method_Env.h"
+extern void gl_switch_mesh_batch_begin(void);
+extern void gl_switch_mesh_batch_end(void);
 #endif
 #include "MS_GC_Method_State.h"
 #include "MS_GC_Env_Clip.h"
@@ -602,6 +604,9 @@ MSiGeometry_Draw_BackFaceKeep_ClipAccept_ShadeVertex(
 	numTris = inGeometryObject->triNormalIndexArray->numIndices;
 	curIndexPtr = inGeometryObject->triStripArray->indices;
 
+#ifdef __SWITCH__
+	gl_switch_mesh_batch_begin();
+#endif
 	for(i = 0; i < numTris; i++)
 	{
 		index2 = *curIndexPtr++;
@@ -628,6 +633,9 @@ MSiGeometry_Draw_BackFaceKeep_ClipAccept_ShadeVertex(
 		index1 = index2;
 	}
 
+#ifdef __SWITCH__
+	gl_switch_mesh_batch_end();
+#endif
 	return UUcError_None;
 }
 
@@ -1170,6 +1178,9 @@ static void MSiGeometry_Draw_Triangles_In_BitVector(UUtUns32 *activeTrisBV, UUtU
 
 //        triFunc = M3rDraw_GetTriangleFunction();
 
+#ifdef __SWITCH__
+	gl_switch_mesh_batch_begin();
+#endif
         UUmBitVector_Loop_Begin(i, numTris, activeTrisBV)
         {
                 index2 = *indicies++;
@@ -1203,6 +1214,9 @@ static void MSiGeometry_Draw_Triangles_In_BitVector(UUtUns32 *activeTrisBV, UUtU
                 index1 = index2;
         }
         UUmBitVector_Loop_End
+#ifdef __SWITCH__
+	gl_switch_mesh_batch_end();
+#endif
 }
 
 static UUtError

@@ -61,3 +61,30 @@ Combined regular-loop averages: 23.198 ms loop, 22.323 main CPU ms (96.23% aggre
 Profiler overhead: 189 observed CSV append timings, median 79.698 ms, total 15.057s, p95 92.973 ms; periodic logging causes hitching. Overall interval p99 51.384 ms vs 43.582 ms without recorded append. Future profiler should buffer larger captures or defer writes to safe points, avoid blocking gameplay and distinguish nested menu/load rendering from simulation frames. Existing upstream diagnostic logs [131] (396 lines) and [128] (108 lines) can also distort cutscene measurements. Debugger: 809 failed instance lookup lines, 11 emitter warnings, two AL_INVALID_OPERATION, one path graph correction, not shown to dominate runtime. Key config is unchanged input context.
 
 Next experiment: existing oni_perf_draw_timing.flag, matched checkpoint/camera at quality 4, one short capture and one flag-free control. Optionally CPU-only control. Measure array_submit_ms relative to display and loop (nested, inclusive), quantify overhead. Then target conservative array submission batching/state minimization if justified, preserve projective UV, colors, primitive semantics, draw order and existing corruption workaround. If array time is modest, instrument character transforms/clipping/lighting before redesign. No change to engine code in this analysis session. No measured speedup claimed.
+
+
+## Detailed draw timing capture and first optimization experiment — 2026-11-29
+
+Second capture: 8,400 frames, quality 4, detailed_draw=1 throughout. Level 3: 5,042 rows; level 4: 3,358. Exclude 3 loops >=100ms (1: 276.11ms; 521: 191.27ms; 5042: 10,476.81ms, 319,323 draws during level transition), leaving 8,397 regular loops. Same threshold as first capture. 
+| Metric | Level 3 | Level 4 | Combined |
+| --- | ---: | ---: | ---: |
+| Regular frames | 5039 | 3358 | 8397 |
+| Mean loop ms | 24.456 | 25.226 | 24.764 |
+| Median loop ms | 22.296 | 22.135 | 22.227 |
+| p95 loop ms | 36.698 | 48.574 | 42.070 |
+| Median main CPU occupancy % | 98.04 | 97.94 | 98.01 |
+| Mean display ms | 22.584 | 22.911 | 22.715 |
+| Mean character draw ms | 14.126 | 13.943 | 14.053 |
+| Mean array submission ms | 12.951 | 14.060 | 13.394 |
+| Median array submission ms | 11.152 | 12.298 | 11.924 |
+| Mean array draws | 2308 | 2492 | 2382 |
+| Array submission / loop (sum ratio) | 52.96% | 55.74% | 54.09% |
+| Weighted us per array draw | 5.610 | 5.641 | 5.623 |
+| Interval FPS incl logger | 39.83 | 38.69 | — |
+| Interval FPS excl logger writes | 40.87 | 39.63 | — |
+
+Combined array time is 58.97% of display time (overlap with character/environment; not additive). Array draw count vs array time Pearson r=0.997; draw count vs loop r=0.940. 1,048 returned unique GPU samples on regular rows, median 1.303ms, p95 13.260ms; not GPU busy percentage. Zero depth reads. 69 observed CSV append intervals, median 77.18ms, total 5.318s. Level 3 previous/new median loop in 2000–2499 draw bin: 23.58/23.38ms, 2500–2999: 27.35/27.10ms. Scene not matched, overhead not isolated. Detailed measurement brackets 12 GL calls (not surrounding gl_set_textures), includes timing perturbation and driver waits. Strong enough to prioritize submissions, no exact savings established. Logs append across sessions; latest startup 14:58:30 confirms arrays rev5, 720p, level 3 then 4, normal effects, intro skip. Latest debugger: 599 failed lookup lines, 11 emitter warnings, one AL_INVALID_OPERATION, four decal size >2048 warnings (2200–2664 bytes), separate correctness issue. No reported Switch GL errors. No raw logs committed.
+
+### Experimental mesh batching revision 1
+
+Opt in with empty oni_gl_mesh_batch.flag beside NRO. Default remains revision 5 individual arrays; old immediate-mode flag not a valid test control. Only two unclipped, vertex-shaded object mesh triangle loops are scoped (BackFaceKeep_ClipAccept_ShadeVertex and active bitvector helper). Within scope only default textured vertex-color mode, constant alpha 255, clean nonadditive texture, and validated array path allowed. Existing GL texture setup remains before every triangle. Queue copies exact three generated vertices into bounded static storage (256 triangles), flush at capacity and before returning from loop. No changes to clipping, lighting, sorting, fans, pentagons, alpha replay, matrices, texture setup or ordering. Final GL color/UV restored to last vertex by original submit helper. Scope is not a general-purpose deferred renderer; do not extend across state/texture changes or other draw types without auditing. No claim of hardware correctness or speedup until test. CSV adds batch_draws and batched_triangles; array_draws now counts actual GL submissions (including batch draws); array_vertices still counts actual submitted vertices. Detailed array_submit_ms includes queue copy timing and physical submit timing, not gl_set_textures. Derive original logical polygon equivalents = array_draws - batch_draws + batched_triangles. Test matched scene with flag absent then present (both same NRO, quality 4, clocks, mode, same camera and same detailed timing setting). Compare vertices, logical polygons, physical draws, batch coverage, loop median/p95 and array time; inspect visual regressions, especially warehouse, Bio Lab boss and particles, UI, alpha. If any corruption, remove flag, restart and report. CI and hardware validation pending.

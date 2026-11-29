@@ -22,7 +22,7 @@ static unsigned previous_level, previous_quality;
 static double previous_flush_ms;
 typedef struct {
     uint64_t id, start, phase[SP_COUNT];
-    unsigned level, quality, ticks, arrays, verts, states, reads, sorted;
+    unsigned level, quality, ticks, arrays, verts, states, reads, sorted, batch_draws, batched_triangles;
     double frame, interval, cpu, gpu, flush;
     uint64_t gpu_id;
     int gpu_status;
@@ -61,7 +61,7 @@ static void init(void) {
     cpu_supported = thread_ticks(&start_cpu);
     f = fopen(CSV, "w");
     if (!f) return;
-    fprintf(f, "frame_id,level,quality,game_ticks,loop_ms,interval_ms,main_cpu_ms,main_cpu_pct,prior_flush_ms,gpu_sample_frame,gpu_span_ms,gpu_status,array_draws,array_vertices,state_updates,depth_reads,sorted_objects,detailed_draw");
+    fprintf(f, "frame_id,level,quality,game_ticks,loop_ms,interval_ms,main_cpu_ms,main_cpu_pct,prior_flush_ms,gpu_sample_frame,gpu_span_ms,gpu_status,array_draws,array_vertices,state_updates,depth_reads,sorted_objects,detailed_draw,batch_draws,batched_triangles");
     for (i=0;i<SP_COUNT;i++) fprintf(f,",%s",phase_names[i]);
     fprintf(f,"\n");
     enabled = fclose(f) == 0;
@@ -77,9 +77,9 @@ void ONSPFlush(void) {
     for(j=0;j<used;j++) {
         Sample *s=&batch[j];
         double pct=s->cpu>=0 && s->frame>0 ? 100.0*s->cpu/s->frame : -1;
-        fprintf(f,"%" PRIu64 ",%u,%u,%u,%.4f,%.4f,%.4f,%.2f,%.4f,%" PRIu64 ",%.4f,%d,%u,%u,%u,%u,%u,%d",
+        fprintf(f,"%" PRIu64 ",%u,%u,%u,%.4f,%.4f,%.4f,%.2f,%.4f,%" PRIu64 ",%.4f,%d,%u,%u,%u,%u,%u,%d,%u,%u",
             s->id,s->level,s->quality,s->ticks,s->frame,s->interval,s->cpu,pct,s->flush,s->gpu_id,s->gpu,s->gpu_status,
-            s->arrays,s->verts,s->states,s->reads,s->sorted,ONSPDetailedDraw);
+            s->arrays,s->verts,s->states,s->reads,s->sorted,ONSPDetailedDraw,s->batch_draws,s->batched_triangles);
         for(i=0;i<SP_COUNT;i++) fprintf(f,",%.4f",to_ms(s->phase[i]));
         fprintf(f,"\n");
     }
@@ -110,6 +110,7 @@ void ONSPAdd(unsigned section,uint64_t start) {
     if (ONSPActive && section<SP_COUNT) current.phase[section]+=ONSPNow()-start;
 }
 void ONSPArray(unsigned vertices) { if(ONSPActive){current.arrays++;current.verts+=vertices;} }
+void ONSPBatch(unsigned triangles) { if(ONSPActive){current.batch_draws++;current.batched_triangles+=triangles;} }
 void ONSPState(void) { if(ONSPActive) current.states++; }
 void ONSPRead(void) { if(ONSPActive) current.reads++; }
 void ONSPSorted(unsigned count) { if(ONSPActive) current.sorted+=count; }
