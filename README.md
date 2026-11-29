@@ -2,9 +2,9 @@
 
 <img src="docs/assets/oni-icon-256.png" alt="Oni" width="160" />
 
-# OniARM64
+# Konoko-NX
 
-*A native Apple Silicon port of Bungie's Oni (2001).*
+*A native port of Bungie West's Oni (2001) to the Nintendo Switch.*
 
 ![macOS](https://img.shields.io/badge/macOS-15%2B%20Sequoia-blue) &nbsp;
 ![arch](https://img.shields.io/badge/arch-ARM64-blue) &nbsp;
