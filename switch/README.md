@@ -536,3 +536,37 @@ Training table vocabulary based on OniGalore Quotes/Consoles. Unknown wording
 and embedded images are not guaranteed adapted. Verify text fits the original
 window and check all training console pages, Help and normal prompts on real
 hardware. No controller mapping, save or renderer changes in this update.
+
+## Release performance policy and QoL validation (2026-11-29)
+
+Hardware tester confirms the Comlink/console QoL build 3e73401 (successful
+CI run 46220000127) works well across the tested levels. The supplied startup
+logs include three level 3 initializations with main script err=0, revision 5
+client arrays, 24-bit depth, normal visibility, and both effects passes enabled.
+No Switch GL error, invalid vertex, scratch exhaustion, or visibility/alpha
+capacity warning appears. The debugger contains 1071 failed instance lookups,
+22 emitter warnings across repeated sessions, and two AL_INVALID_OPERATION
+reports (IsPlaying and Stop). These remain open diagnostic items.
+
+The tester reports approximately 60 FPS in the previously demanding Bio Lab
+boss scene after lowering the existing graphics quality slider, and finds
+maximum quality playable at stock clocks in tested scenes. Exact slider tier,
+frame timings, and all-level performance are not measured. This is qualitative
+hardware evidence, not a guaranteed locked 60 FPS across the campaign.
+
+Release decision: retain the current correct client-array renderer and the
+original user-adjustable quality slider. Defer invasive batching/renderer
+optimization until after the first public release unless a release-blocking
+problem emerges. Do not require or automatically apply an overclock. Validate
+at stock clocks, with maximum and reduced quality, including persistence of
+quality preference, and document tradeoffs. The five engine quality tiers
+configure character polygon budgets (1500/2200/3000/3400/4000), ray counts
+(16/18/20/20/20), directional lights (1/1/2/2/2), and feature thresholds
+for shadows, reflection mapping, trilinear filtering, high-quality textures,
+cosmetic corpses and high-quality corpses. ONrPersist_SetGraphicsQuality
+persists the preference and invokes ONrParticle3_UpdateGraphicsQuality.
+These are existing engine settings, not new Switch-specific changes.
+
+Prioritize campaign and checkpoint validation, prerendered movies, remaining
+compatibility issues and packaging/licensing review. Preserve this successful
+build as the regression baseline. Documentation only; no engine changes.
