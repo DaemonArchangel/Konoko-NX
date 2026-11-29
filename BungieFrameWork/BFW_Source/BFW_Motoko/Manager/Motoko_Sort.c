@@ -324,6 +324,14 @@ M3iSort_AddObject(
 {
 	if (gNumObjects >= M3cMaxSortedObjects)
 	{
+#ifdef __SWITCH__
+        static UUtBool reported_overflow = UUcFalse;
+        if (!reported_overflow) {
+            UUrStartupMessage("[Switch alpha] sorted object capacity exhausted (%u)",
+                              (unsigned)M3cMaxSortedObjects);
+            reported_overflow = UUcTrue;
+        }
+#endif
 		static UUtUns32 last_time = 0;
 
 		if (UUrMachineTime_Sixtieths() > last_time)

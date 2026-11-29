@@ -374,3 +374,32 @@ object UV pointer to the decal's stack-local array on Switch. Log the first
 clipped decal and any object scratch exhaustion. No change to assets, depth
 clear, visibility or normal primitive submission. These changes need CI and
 hardware validation; no claim that they resolve the remaining artifacts.
+
+## Bio-Research Lab effects isolation (2026-11-28)
+
+Stock level 3 loaded 9505 instances and its main script returned zero. The
+hardware tester reports major stretched and missing geometry when looking at
+the armed boss and flashing police vehicles, disappearing when looking away.
+The startup log shows SIREN and police vehicle textures, the masked depth
+clear correction, bounded environment clipping and bounded decal clipping.
+No object scratch exhaustion, invalid vertex or visibility cap reports.
+Particle emitter and furniture resolution warnings remain. Continuous weapon
+fire is a separate unverified gameplay observation; do not change AI yet.
+
+The lens flare point-visibility depth read previously used height-y instead
+of height-1-y and uninitialized depth storage. On Switch, reject invalid or
+out-of-frame points, use valid integer pixel coordinates and handle GL errors.
+Report pending GL errors at frame end and depth read, and sorted-object cap
+exhaustion, with bounded logs. This is a concrete edge-coordinate correction,
+not proof of the geometry corruption cause.
+
+Reproduce the level 3 opening using the stock data and completed test save.
+First run normally (all marker files absent). Then independently test an empty
+oni_no_particles.flag (suppresses P3rDisplay normal and lens-flare draws) and
+an empty oni_no_env_alpha.flag (suppresses the environment-alpha draw call),
+placed alongside oni.nro, restarting between runs. Never combine them for the
+initial comparison. The startup log reports both selected modes (revision 3).
+The particle flag does not disable simulation, but skips render-time particle
+bookkeeping, so use only for short diagnostic runs. Decals and sky lens flare
+are not suppressed. Missing translucent surfaces in the second diagnostic are
+expected. Remove markers after testing. These are not release settings.

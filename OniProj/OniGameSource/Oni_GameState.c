@@ -13,6 +13,9 @@
 
 //#include <math.h>
 #include "bfw_math.h"
+#ifdef __SWITCH__
+#include <stdio.h>
+#endif
 
 #include "Oni_GameStatePrivate.h"
 #include "BFW.h"
@@ -4953,6 +4956,32 @@ static void ONi_GameState_Display_FadeInOut()
 	return;
 }
 
+#ifdef __SWITCH__
+/* Diagnostic pass isolation. Marker files are read once per launch.
+ * Do not alter particle spawning, weapon simulation or level data. */
+enum {
+    ONcSwitchHideParticles = 1,
+    ONcSwitchHideEnvAlpha = 2
+};
+
+static unsigned ONiSwitchRenderFlags(void)
+{
+    static int flags = -1;
+    if (flags < 0) {
+        FILE *f;
+        flags = 0;
+        f = fopen("sdmc:/switch/oni/oni_no_particles.flag", "rb");
+        if (f) { flags |= ONcSwitchHideParticles; fclose(f); }
+        f = fopen("sdmc:/switch/oni/oni_no_env_alpha.flag", "rb");
+        if (f) { flags |= ONcSwitchHideEnvAlpha; fclose(f); }
+        UUrStartupMessage("[Switch effects] particle draw=%s environment alpha=%s (revision 3)",
+            (flags & ONcSwitchHideParticles) ? "off" : "on",
+            (flags & ONcSwitchHideEnvAlpha) ? "off" : "on");
+    }
+    return (unsigned)flags;
+}
+#endif
+
 static void ONiGameState_Display_Overlay_Elements(Display_Performance_Variables	*ioPerfVars)
 {
 	UUtBool is_skipping_cutscene = (ONgGameState->local.in_cutscene) && (ONcCutsceneSkip_skipping == ONgGameState->local.cutscene_skip_mode);
@@ -4962,6 +4991,9 @@ static void ONiGameState_Display_Overlay_Elements(Display_Performance_Variables	
 		M3rGeom_State_Set(M3cGeomStateIntType_SubmitMode, M3cGeomState_SubmitMode_Normal);
 		M3rDraw_State_SetInt(M3cDrawStateIntType_ConstantColor, IMcShade_White);
 		M3rGeom_State_Commit();
+#ifdef __SWITCH__
+        if (!(ONiSwitchRenderFlags() & ONcSwitchHideEnvAlpha))
+#endif
 		M3rGeom_Draw_Environment_Alpha();
 	M3rGeom_State_Pop();
 
@@ -4981,7 +5013,11 @@ static void ONiGameState_Display_Overlay_Elements(Display_Performance_Variables	
 		M3rDraw_State_SetInt(M3cDrawStateIntType_Fog, M3cDrawStateFogDisable);
 		M3rGeom_State_Commit();
 
-		if ((!is_skipping_cutscene) && (ONgParticle_Display)) {
+		if ((!is_skipping_cutscene) && (ONgParticle_Display)
+#ifdef __SWITCH__
+            && !(ONiSwitchRenderFlags() & ONcSwitchHideParticles)
+#endif
+        ) {
 			// display lensflare particles
 			P3rDisplay(UUcTrue);
 		}
@@ -5490,7 +5526,11 @@ ONiGameState_Display_Reflectable(
 
 	UUrStallTimer_Begin(&reflectable_internal);
 
-	if (!is_skipping_cutscene && ONgParticle_Display)
+	if (!is_skipping_cutscene && ONgParticle_Display
+#ifdef __SWITCH__
+        && !(ONiSwitchRenderFlags() & ONcSwitchHideParticles)
+#endif
+    )
 	{
 		if (refl_log) UUrStartupMessage("[REFL] pre P3rDisplay");
 		P3rDisplay(UUcFalse);	// display all non-lensflare classes

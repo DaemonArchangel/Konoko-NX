@@ -9,6 +9,9 @@
 /*---------- includes */
 
 #include "gl_engine.h"
+#ifdef __SWITCH__
+#include <math.h>
+#endif
 #include "BFW_MathLib.h"
 #include "Oni_Motoko.h" // for graphics quality
 
@@ -695,6 +698,18 @@ static UUtError gl_frame_end(
 {
 	*out_texture_bytes_downloaded = 0;
 
+#ifdef __SWITCH__
+    /* Assertions do not report GL errors in release builds. Bound logging
+       and drain pending errors outside glBegin/glEnd. */
+    static unsigned error_reports = 0;
+    GLenum error;
+    while ((error = GL_FXN(glGetError)()) != GL_NO_ERROR) {
+        if (error_reports < 16) {
+            ++error_reports;
+            UUrStartupMessage("[Switch GL] frame end error=0x%x", (unsigned)error);
+        }
+    }
+#endif
 	if (gl->double_buffer)
 	{
 		gl->gl_display_back_buffer();
@@ -733,6 +748,32 @@ static UUtBool gl_point_visible(
 	const M3tPointScreen *in_point,
 	float in_tolerance)
 {
+#ifdef __SWITCH__
+    /* Screen y is top-origin, GL pixel y is bottom-origin. The old
+       height-y formula reads outside the buffer at y=0. Do not round an
+       edge coordinate into the next pixel or use an uninitialized depth. */
+    GLfloat depth_val = 0.0f;
+    if (!isfinite(in_point->x) || !isfinite(in_point->y) ||
+        !isfinite(in_point->z) || in_point->x < 0.0f ||
+        in_point->y < 0.0f || in_point->x >= gl->display_mode.width ||
+        in_point->y >= gl->display_mode.height ||
+        in_point->z < 0.0f || in_point->z > 1.0f)
+        return UUcFalse;
+    GLint x = (GLint)in_point->x;
+    GLint y = gl->display_mode.height - 1 - (GLint)in_point->y;
+    GL_FXN(glReadBuffer)(GL_BACK);
+    GL_FXN(glReadPixels)(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, (void *)&depth_val);
+    GLenum error = GL_FXN(glGetError)();
+    if (error != GL_NO_ERROR) {
+        static unsigned reports = 0;
+        if (reports < 8) {
+            ++reports;
+            UUrStartupMessage("[Switch GL] pending error at depth read=0x%x xy=%d,%d",
+                              (unsigned)error, (int)x, (int)y);
+        }
+        return UUcFalse;
+    }
+#else
 	GLfloat depth_val;
 	GLint x= MUrUnsignedSmallFloat_To_Uns_Round(in_point->x);
 	GLint y= gl->display_mode.height - MUrUnsignedSmallFloat_To_Uns_Round(in_point->y);
@@ -740,6 +781,7 @@ static UUtBool gl_point_visible(
 	GL_FXN(glReadBuffer)(GL_BACK);
 	GL_FXN(glReadPixels)(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, (void *)&depth_val);
 	UUmAssert(gl_GetError() == GL_NO_ERROR);
+#endif
 
 	// visible if the point isn't behind the distance stored in the depth buffer
 	return (depth_val > in_point->z);
