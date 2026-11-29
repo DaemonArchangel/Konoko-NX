@@ -1,188 +1,230 @@
 <div align="center">
 
-<img src="docs/assets/oni-icon-256.png" alt="Oni" width="160" />
+<img src="docs/assets/oni-icon-256.png" alt="Oni" width="150" />
 
 # Konoko-NX
 
-*A native port of Bungie West's Oni (2001) to the Nintendo Switch.*
+*A native Nintendo Switch port of Bungie West's Oni (2001).*
 
-![macOS](https://img.shields.io/badge/macOS-15%2B%20Sequoia-blue) &nbsp;
-![arch](https://img.shields.io/badge/arch-ARM64-blue) &nbsp;
-![status](https://img.shields.io/badge/status-playable-green) &nbsp;
-![type](https://img.shields.io/badge/type-fan%20port-orange)
+![Platform](https://img.shields.io/badge/platform-Nintendo%20Switch-e60012)
+![OS](https://img.shields.io/badge/OS-Horizon-blue)
+![Architecture](https://img.shields.io/badge/arch-AArch64-lightgrey)
+![Status](https://img.shields.io/badge/status-playable%20alpha-orange)
 
 </div>
 
 ---
 
-One of my favourite games from university, *Oni* is the action-brawler from Bungie/Take-Two in 2001 with 3rd person hand-to-hand and gun combat, Syndicate versus the TCTF and an intriguing story with amazing music. The last product from Bungie as they were bought by Microsoft for Halo (via TakeTwo), the mac build (I've always been a Mac player!) was initially OS9 only, with MacOSX ports eventually from the amazing Omni group for PPC, and then by Feral Interactive for Intel. These were all 32-bit only, and when Apple deprecated 32 bit with Catalina, they stopped working.
+## About
 
-Fast forward until recently after I discovered the magic of Claude Code, and that there was, floating around on GitHub, forks of the Oni source code for windows from 2021. Two months later, lots of fiddling - I'm definitely not a programmer! - and this is OniARM64, my attempt to create a vanilla Oni experience running on Apple Silicon. No Rosetta, 64 bit, no WINE required. No particular roadmap, things added as they are thought of and done / bugs are encountered as I have life time on weekends when I play with it.
+Konoko-NX is an independent fan development project dedicated to bringing the original *Oni* experience to Nintendo Switch. The game runs natively on the console's ARM64 hardware under Horizon OS, using the original engine and user-provided retail game data. No PC or console emulator is required.
 
-Currently it's playable, and I figure, maybe share! This is a personal project, as I love Oni, have played it too many times, and I want to keep playing it, so if you find bugs/issues please do advise, though time to fix/etc will be as life allows.
+The project builds upon [andiyar/OniARM64](https://github.com/andiyar/OniARM64), whose work on modern ARM64 compatibility provides an important foundation. Konoko-NX shares that technical heritage but pursues a separate goal: adapting Oni to the Nintendo Switch's hardware, operating system and controls.
 
----
+### A personal note
 
-## Status
+*To be written by the project maintainer.*
 
-The whole campaign is playable. Chapters 1–9 were verified end-to-end by me (combat, AI, weapons, particle effects, audio, save/load) and chapters 10–14 were played through by simX ([#90](https://github.com/andiyar/OniARM64/issues/90#issuecomment-5768414956)). v1.3.0 is the first stable release; 1.3.0a1 and r1 to r5 were pre-releases. Loads either the original Mac retail or the PC game data (auto-detected). Downloadable and notarized .app in a DMG. The **native Metal renderer** (pick it in Options under "Sound and Renderer", or hold Option at launch) is now feature-complete with OpenGL; OpenGL remains the default. Continuing to bughunt. **HD texture packs** are supported: drop a pack into `~/Library/Application Support/OniARM64/TexturePacks` and its textures override the originals without touching your game data, or install using the new Oni Texture Installer app! List of stuff done / broken and fixed below. Issues tracking for interest are available, albeit it's more like Claude writing notes for Claude (although you can see the things done as it goes if interested).
+<!--
+PERSONAL WRITING SPACE — Why Oni?
+Possible talking points (use whichever feel natural):
+- How you discovered Oni and what makes the game special to you.
+- Why you wanted to play it on a Nintendo Switch in particular.
+- Your interest in computers, unusual hardware and native software ports.
+- What you hoped to accomplish when you started.
+Write this in your own voice; it need not be long or formal.
+-->
 
-<details>
-<summary><strong>Full milestone status</strong></summary>
+### The development journey
 
-### Phase 1 — Boot & init ✅
-- [x] Builds as native ARM64 binary on Apple Silicon
-- [x] All subsystems initialise end-to-end without SIGSEGV
-- [x] Crash handler prevents zombie processes after a SIGSEGV
+*To be written by the project maintainer.*
 
-### Phase 2 — Render & UI ✅
-- [x] Main menu renders and is interactive
-- [x] HiDPI viewport scaling — game renders fullscreen, mouse aligned
-- [x] Multi-frame rendering without geometry corruption
-- [x] Characters render with correct bone transforms
-- [x] In-game UI text renders without left-edge clipping
-- [x] In-engine cutscenes frame correctly on widescreen — 4:3-authored shots hold their framing instead of pulling in side geometry ([#36](https://github.com/andiyar/OniARM64/issues/36))
+<!--
+PERSONAL WRITING SPACE — How Konoko-NX came to be.
+- The original goal and the early graphics probe.
+- What it felt like to reach the main menu and then play the training level.
+- The rendering problems, breakthrough with client arrays and later FMV tests.
+- Your experience testing on physical hardware and working with AI-assisted development.
+- Why Konoko-NX became an independent project, and what its name means to you.
+Feel free to tell the story chronologically or focus on memorable moments.
+-->
 
-### Phase 3 — Level load & gameplay primitives ✅
-- [x] Level 0 (main menu) loads and runs
-- [x] Level 1 (tutorial / warehouse) loads from New Game
-- [x] Movement (WASD / mouselook) works without crashing
-- [x] Doors open in response to triggers
-- [x] Trigger volumes fire scripted events
-- [x] AI state machines run without crashing
-- [x] Resolution / window-size persists across launches
+## Project philosophy
 
-### Phase 4 — Audio & effects ✅
-- [x] Menu / cutscene / dialogue audio plays
-- [x] Intro / outro cinematics play (native AVFoundation, replacing the dead Bink FMV path)
-- [x] Footstep impact sounds play
-- [x] Combat audio (gunfire, melee, weapon reloads) plays without lag — OpenAL buffer cache
-- [x] Looping ambient sounds stop correctly (Daodan health / super ambients no longer leak)
-- [x] Particle effects render — screamers, explosions, acid, environmental FX across levels 1–4
-- [x] Security-laser tripwire beams render and trip.
-- [ ] `w10_sni_p01` sniper particle fits its size class (non-blocking — class is dropped, game continues; [#10](https://github.com/andiyar/OniARM64/issues/10) closed as accepted-for-now, reopen if it ever blocks).
+- **Native execution:** Run directly on Horizon OS, rather than relying on emulation or streaming.
+- **Fidelity:** Preserve the original combat, atmosphere, visuals, music, dialogue and cinematics wherever practical.
+- **Console usability:** Adapt input, menus and control instructions to the Switch.
+- **Stability first:** Keep the working renderer intact and retain adjustable graphics quality. Stock clocks are the testing baseline; no mandatory overclock.
+- **Respect for the original game:** Users provide their own legitimately obtained game data. Retain upstream attribution and review distribution rights before release.
 
-### Phase 5 — AI behaviour ✅
-- [x] NPCs detect the player via sight and sound (Knowledge layer)
-- [x] NPCs escalate alert → combat
-- [x] AI combat behaviour fires (melee + ranged)
-- [x] NPCs close distance to engage the player
-- [x] Scripted NPC movement (patrol paths) executes
-- [x] NPC-vs-NPC combat completes to first kill; surviving NPCs re-target
+<!-- OPTIONAL PERSONAL WRITING SPACE: Add your own thoughts on game preservation,
+why faithful ports matter, or what you want Konoko-NX to become. -->
 
-### Phase 6 — Gameplay completion
-- [x] Konoko engages NPCs in combat end-to-end across a full encounter
-- [x] Tutorial level completable to next-level transition
-- [x] Save / load works across runs
-- [x] Chapters 1–9 (levels 1–10) playable with particle effects, combat, AI, level transitions
-- [x] All 14 chapters playable: 10–14 played through by simX ([#90](https://github.com/andiyar/OniARM64/issues/90#issuecomment-5768414956))
-- [x] Level sweep harness — every level's assets, characters, particles, AI and scripts exercised headlessly per renderer and gated against committed baselines; first run surfaced three engine bugs in the unplayed levels ([#103](https://github.com/andiyar/OniARM64/issues/103))
+## Current status
 
-### Phase 7 — Shippable artefact
-- [x] `.app` bundle + Developer-ID code signing
-- [x] Notarized + stapled DMG, Gatekeeper-clean, published to Releases
-- [x] HD texture-pack support — packs in `~/Library/Application Support/OniARM64/TexturePacks` override the originals; verified through the chapter 1–9 march ([#16](https://github.com/andiyar/OniARM64/issues/16), [#44](https://github.com/andiyar/OniARM64/issues/44), [#45](https://github.com/andiyar/OniARM64/issues/45), [#60](https://github.com/andiyar/OniARM64/issues/60), [#62](https://github.com/andiyar/OniARM64/issues/62), [#63](https://github.com/andiyar/OniARM64/issues/63))
-- [x] Crash-recovery dialog — after a crash, the next launch offers a pre-filled GitHub report + log reveal ([#74](https://github.com/andiyar/OniARM64/issues/74))
-- [x] Native texture-pack tooling (onipack) — pack build + verify with no Mono/OniSplit ([#88](https://github.com/andiyar/OniARM64/issues/88))
-- [x] Oni Texture Installer — browse the Mod Depot's texture packs, tick and install, remove, or drop a zip on it ([#20](https://github.com/andiyar/OniARM64/issues/20), [#124](https://github.com/andiyar/OniARM64/issues/124))
-- [ ] Game-controller support — in progress on a branch ([#73](https://github.com/andiyar/OniARM64/issues/73))
-- [ ] Anniversary Edition QoL improvements — ongoing, ideas as they come... very much TBD.
-- [x] Mac retail `GameDataFolder` drop-and-play (original 2001 Mac disc) — loads + plays natively; engine auto-detects Mac vs PC data by checksum (Apple IMA4 SNDD; OSBD/BINA/TXMP verified through the shared layout) ([#37](https://github.com/andiyar/OniARM64/issues/37))
-- [x] First-run guided data-setup picker — locate + install your `GameDataFolder` with no Terminal/rename; resolver content-validates and accepts both folder names ([#38](https://github.com/andiyar/OniARM64/issues/38))
-- [x] Resolution menu lists the display's real modes (not a hardcoded table) — curated SDL enumeration; 16:10 / 1440p / ultrawide / 4K / 5K now selectable ([#39](https://github.com/andiyar/OniARM64/issues/39))
-- [x] Update notifier — on launch the app checks GitHub Releases and offers the newer build when one exists (Download opens the release page + quits / Skip This Version / Later + opt-out; ~4 h throttle, silent + non-blocking when offline) ([#40](https://github.com/andiyar/OniARM64/issues/40))
+**Playable development alpha — not feature complete or ready for public distribution.**
 
-### Phase 8 — Native Metal renderer (experimental, opt-in) ([#43](https://github.com/andiyar/OniARM64/issues/43))
-- [x] **M0 — scaffolding**: second Motoko draw engine selectable at launch (`-metal` / `ONI_RENDERER=metal` / hold-Option chooser); device + `CAMetalLayer` + clear/present; OpenGL stays the untouched default; non-Apple builds compile zero Metal code
-- [x] **M1 — textured geometry**: runtime-compiled shader pipeline, all eight Motoko primitives, full texture-format coverage, depth + alpha/additive blending, HiDPI drawable, mouse-accurate menu — main menu and in-game world render under Metal (user-verified on level 2: combat, particles, HUD, in-game text)
-- [x] In-session resolution change under Metal — logical render scale switches correctly (drawable stays native-res, same desktop-fullscreen behaviour as GL)
-- [x] M2 — fog + in-game visual parity (in-shader fog, engine-agnostic particle fog query; the additive-glow fog divergence found and fixed later was user-verified at the level-10 shaft, [#82](https://github.com/andiyar/OniARM64/issues/82); a matched-scene fog look-check rides the [#90](https://github.com/andiyar/OniARM64/issues/90) march)
-- [x] **M3 — env-map reflective combine**: shiny character armour reflects under Metal again (single-pass two-texture shader matching GL's two-pass `base + env·base_alpha`); verified firing + stable in a busy combat run (1.34M env-map triangle draws, no ring overflow, clean exit), no visual anomalies. Per-triangle env draw perf tracked separately ([#48](https://github.com/andiyar/OniARM64/issues/48))
-- [x] **M4 — feature-complete parity**: `screenCapture` made safe (descoped — the in-game screenshot key, superseded by macOS screenshots; no more garbage BMP), `pointVisible` parity confirmed (sun-flare soft-occlusion an accepted cosmetic outdoor-only delta), pixel-format soak clean (zero unsupported texels across 19 Metal sessions / ~15 levels incl. the final level), gamma + HiDPI verified — Metal declared feature-complete with OpenGL
-- [ ] M5 — persisted renderer preference, in-game renderer menu ([#89](https://github.com/andiyar/OniARM64/issues/89); batching dropped — [#48](https://github.com/andiyar/OniARM64/issues/48) showed the sluggish feel is renderer-independent)
+Development builds have been tested on a physical Nintendo Switch OLED. The original Switch and Switch Lite are intended targets but have not been independently validated. The current rendering baseline is 1280×720.
 
-</details>
+| Area | Current status |
+| --- | --- |
+| Native Horizon OS build | Working |
+| Hardware-accelerated Motoko / OpenGL renderer | Working in tested scenes |
+| Menus, HUD and gameplay | Working in tested sections |
+| Melee, firearms, AI and scripted encounters | Tested |
+| Music, dialogue and sound effects | Working in tested sections |
+| Controller input, tutorials and Data Comlink Help | Adapted for Switch; English text tested |
+| Graphics quality slider | Working; useful for demanding scenes |
+| Checkpoint restoration | Tested after death during the Airport mission |
+| In-engine cinematics | Tested in several levels |
+| Original Bink intro and outro | Both played smoothly in hardware tests, with no noticeable A/V desync (outro preview) |
+| Full campaign from start to finish | Not yet verified on Switch |
 
----
+Training and Warehouse progression, portions of Industrial, Bio-Research Lab, Regional Offices and Airport, including a boss encounter and the Airport motorcycle sequence, have been exercised on hardware. Reduced graphics quality can improve performance substantially; approximately 60 FPS was reported in a demanding Bio Lab boss scene after reducing quality. These are qualitative observations, not a locked-60-FPS guarantee or instrumented benchmark.
+
+See the [Switch development notes](switch/README.md) for the detailed engineering history and test results.
 
 ## Screenshots
 
-<table>
-<tr>
-<td align="center"><img src="docs/assets/screenshots/gameplay-corridor.png" width="400" alt="Third-person gameplay: Konoko in a corridor facing an enemy, HUD visible" /></td>
-<td align="center"><img src="docs/assets/screenshots/combat-syndicate.png" width="400" alt="Combat: two soldiers firing rifles" /></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/assets/screenshots/main-menu.png" width="400" alt="Oni main menu" /></td>
-<td align="center"><img src="docs/assets/screenshots/level-select.png" width="400" alt="Load Game level-select dialog" /></td>
-</tr>
-</table>
+*Switch screenshots to be added.*
 
----
+<!-- PERSONAL WRITING SPACE / MEDIA
+Add your own captures from actual Switch hardware:
+- Main menu or Data Comlink Help
+- Konoko in combat
+- Bio Lab or Airport
+- Original intro/outro cinematic
+Example: ![Konoko-NX running on Switch OLED](docs/assets/screenshots/konoko-nx-gameplay.png)
+Use only images you have actually added to the repository and label the hardware/build.
+The inherited macOS screenshots are not evidence of Switch compatibility.
+-->
 
-## Get it running
+## Running a development build
 
-### Download a build
+These instructions are for authorized private development and testing, not a public release.
 
-1. Grab the latest `OniARM64.dmg` from [Releases](https://github.com/andiyar/OniARM64/releases).
-2. Open the DMG and drag `OniARM64.app` onto the `Applications` shortcut.
-3. **Double-click `OniARM64.app`.** On first run, if it can't find your game data it pops up a dialog — click **Choose**, point it at your Oni `GameDataFolder`, and it copies it into place for you (no Terminal, no renaming). Either the original **Mac retail** or **Windows retail** data works — the engine auto-detects.*
+### Requirements
 
-   Prefer to place it yourself? Drop your `GameDataFolder` into `~/Library/Application Support/OniARM64/` - you'll likely need to create the folder first.
+- A homebrew-capable Nintendo Switch with hbmenu available.
+- A Konoko-NX development build (`oni.nro`).
+- An unmodified Windows retail copy of Oni and its `GameDataFolder`.
 
-   Optional: HD texture packs. Open **Oni Texture Installer** (in the DMG next to the game). It lists the texture packs on the [oni2.net mod depot](https://mods.oni2.net/); tick the ones you want and press Install Selected, and it downloads each one, builds the pack and puts it in `~/Library/Application Support/OniARM64/TexturePacks/`. Each pack's textures override the originals and your game data is untouched. The Installed packs list shows what you have, with Reveal in Finder and Remove (to the Trash). If you already have a Depot `.zip` (or its unzipped folder), drop it on the window instead. The report stays on screen and is also written to `~/Library/Logs/OniARM64/installer.txt`. No mod content is bundled or redistributed here. Only texture mods are supported; character models, levels and script mods aren't loadable by this port. Building from source? `make oni_texture_installer` produces the app, or run `onipack import-sep <levelN_Final folder> <TexturePacks>/<Name>/levelN_<Name>.dat` by hand (any suffix except `_Final`).
-   Keep the suffix to 19 characters or fewer: Oni caps its file names at 31 characters (`level10_` + name + `.dat`), and a longer pack file is skipped with an `[overlay] … file name too long` line in `startup.txt`. Oni Texture Installer shortens long mod names for you.
+The stock Windows retail data is the recommended baseline. Anniversary Edition and other modifications are experimental; do not mix different data sets. Back up saves before switching data.
 
-*tested but hey verify.
+### Installation
 
-Non-QWERTY keyboards (AZERTY, QWERTZ, Dvorak) are handled by key position, so the default WASD movement sits on the same physical keys as on a US board (ZQSD on AZERTY) and bind names in `key_config.txt` refer to that QWERTY position.
+1. Open the repository's [Actions](https://github.com/DaemonArchangel/Konoko-NX/actions) page and select a successful **Switch engine development build** on `horizon-switch-port`.
+2. Download and extract the `oni-engine-experimental` artifact.
+3. Copy `oni.nro` to `sdmc:/switch/oni/` and place your retail data in the same directory as shown below.
+4. Start the game through hbmenu in application mode (title takeover, rather than applet mode).
 
-### Build from source
-
-```sh
-mkdir -p build && cd build && cmake .. -DPlatform_SDL=ON && make -j8 oni_app
-ln -sfn /path/to/your/Oni/GameDataFolder ~/Library/Application\ Support/OniARM64/GameDataFolder
-open build/bin/OniARM64.app
+```text
+sdmc:/switch/oni/
+├── oni.nro
+└── GameDataFolder/
+    ├── level0_Final.dat
+    ├── level0_Final.raw
+    ├── intro.bik
+    ├── outro.bik
+    └── ... (all remaining original game data)
 ```
 
-No Oni game data is included in the source or the app bundle — BYO game to play :). (The bundle does carry Feral's intro/outro QuickTime cinematics, which are freely distributed with the Anniversary Edition tooling.)
+The NRO contains the homebrew executable, not the retail game data. The original movies are read directly when present; no video conversion is required. The engine creates state and diagnostic files alongside the NRO. Back up `persist.dat` before replacing data or experimenting with saves.
 
----
+### Controls
 
-## Contributing
+| Input | Default action |
+| --- | --- |
+| Left stick | Move |
+| Right stick | Aim / look |
+| A | Interact / menu select |
+| B | Jump / menu back |
+| Y / X | Punch / kick |
+| ZR / ZL | Primary / secondary fire |
+| L / R | Pick up or swap weapon / reload |
+| L3 | Crouch |
+| Forward + R3 | Dash |
+| D-pad up / down | Use hypo / drop weapon |
+| − / + | Data Comlink / pause |
 
-Issues welcome, please upload crash reports or logs or relevant screenshots. Logs can be found in ~/Library/Logs/OniARM64/.
+In menus, the left stick or D-pad moves the virtual cursor. L3 and R3 refer to clicking the analog sticks. Default English gameplay hints and the Comlink Help page reflect these mappings; localization, custom bindings and every embedded control hint have not been exhaustively validated.
 
-- [Open issues](https://github.com/andiyar/OniARM64/issues)
-- [Development history (HISTORY.md)](HISTORY.md)
+### Building from source
 
----
+The Switch workflow uses devkitPro's `devkita64:20260219` container, Switch portlibs (SDL2, Mesa/EGL, OpenAL Soft and FFmpeg), libnx and CMake. With the corresponding toolchain/dependencies installed and configured, run from the repository root:
+
+```sh
+cmake -S . -B build-switch \
+  -DCMAKE_TOOLCHAIN_FILE=switch/cmake/horizon.cmake \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build-switch --target Oni -j2
+```
+
+The build produces `build-switch/bin/oni.nro` and `oni.nacp`. See the [CI workflow](.github/workflows/switch-engine.yml) for the exact dependency setup, including the SDL header alias, and the [Switch development notes](switch/README.md) for implementation details. The inherited desktop build paths are not Konoko-NX's primary testing target.
+
+## Roadmap
+
+- [x] Native ARM64/Horizon build and SDL/OpenGL compatibility.
+- [x] Retail data loading, menu navigation and training gameplay.
+- [x] Stabilize world geometry, clipping, particles and transparency in tested scenes.
+- [x] Switch controller prompts and Data Comlink Help.
+- [x] Original Bink intro and ending preview playback.
+- [ ] Play through the complete stock campaign.
+- [ ] Validate fresh save restoration across restarts and final-victory outro/exit.
+- [ ] Verify cinematic skipping, missing-movie fallback and suspend/resume behavior.
+- [ ] Investigate remaining asset-reference and occasional OpenAL diagnostics.
+- [ ] Expand hardware and docked-mode testing; measure performance at stock clocks.
+- [ ] Resolve source provenance and dependency licensing; prepare release packaging only if distribution is permitted.
+
+Major renderer optimization is deferred unless necessary for a release-blocking problem. Maintaining the visual and gameplay experience takes priority.
+
+## Development and feedback
+
+For private testing, report the build commit, console model, stock or modified game data, affected level/checkpoint, reproduction steps and any relevant settings. Include `startup.txt`, `debugger.txt` and, when useful, `key_config.txt` from `sdmc:/switch/oni/`. Avoid sharing game data or personal information in diagnostics.
+
+- [Konoko-NX issues](https://github.com/DaemonArchangel/Konoko-NX/issues)
+- [Switch development notes](switch/README.md)
+- [Inherited upstream development history](HISTORY.md)
+- [Original OniARM64 project](https://github.com/andiyar/OniARM64)
 
 ## Credits
 
-- **Bungie** — original game (2001)
-- **The Omni Group** — 2001–2007 PowerPC OS X port
-- **[Feral Interactive](https://www.feralinteractive.com/)** — 2008–2015 Intel macOS port (Oni 1.1 Intel → 1.2 → 1.2.1).
-- **[hogsy/OniFoxed](https://github.com/hogsy/OniFoxed)** — upstream fork.
-- **[Iritscen](https://iritscen.oni2.net/)** for the icns file and work on the Anniversary Edition project,
-- **[Oni Mod Depot](https://mods.oni2.net/)** for textures, mods, ideas
-- **[oni2.net community](https://oni2.net/)** — OniSplit / OUP / Daodan reverse engineering. `wiki.oni2.net` / `oni.bungie.org` forums and the anniversary edition work / Team Chrysalis :)
+Konoko-NX is a derivative work, not an engine written from scratch. Its Git history retains the work of the original and upstream contributors. The project is grateful to the developers and community whose efforts made this port possible.
 
----
+- **Bungie / Bungie West** — original Oni game and engine (2001).
+- **[andiyar and the OniARM64 contributors](https://github.com/andiyar/OniARM64)** — modern ARM64 engine compatibility and the direct technical foundation for Konoko-NX.
+- **[hogsy/OniFoxed](https://github.com/hogsy/OniFoxed)** — earlier upstream codebase.
+- **The Omni Group** — PowerPC OS X port.
+- **[Feral Interactive](https://www.feralinteractive.com/)** — Intel macOS port.
+- **[Iritscen](https://iritscen.oni2.net/)** — icon and Anniversary Edition work.
+- **[Oni Mod Depot](https://mods.oni2.net/)** and **[oni2.net community](https://oni2.net/)** — modding, documentation, OniSplit, OUP, Daodan research, Anniversary Edition and Team Chrysalis.
+- **[devkitPro](https://devkitpro.org/)**, **[Switchbrew](https://switchbrew.org/)** and the homebrew community — toolchains, libnx and platform infrastructure.
+- **[DaemonArchangel](https://github.com/DaemonArchangel)** — Konoko-NX project development, direction and physical hardware testing.
+
+<!-- PERSONAL WRITING SPACE — Acknowledgments
+Write a personal thank-you to andiyar, the Oni community, homebrew developers,
+testers or anyone else who helped you. If desired, describe the role of AI tools
+in the development process. Keep the factual credits above intact.
+-->
 
 ## Bundled third-party software
 
-The downloadable `.app` ships with these libraries in `Contents/Frameworks/`, each ad-hoc re-signed alongside the binary:
+The Switch development build uses SDL2, Mesa/Nouveau and EGL, libnx, OpenAL Soft and FFmpeg. Its FFmpeg configuration differs from the upstream desktop bundle: Bink demuxing/decoding, video conversion and audio resampling are required in addition to the inherited audio decoder.
 
-| Component | License | Project |
-| --- | --- | --- |
-| SDL2 | Zlib | [libsdl.org](https://libsdl.org) |
-| FFmpeg (`libavcodec` + `libavutil`, ADPCM_MS decoder only) | LGPL-2.1-or-later | [ffmpeg.org](https://ffmpeg.org) |
+The inherited [third-party notices](THIRD_PARTY_LICENSES.md) describe the upstream macOS bundle, not the complete Switch static-link dependency set. The Switch portlib FFmpeg recipe enables GPL components. A Switch-specific dependency and license inventory, including applicable notices, source obligations and configuration details, is required before any public binary distribution.
 
-FFmpeg is built from source via `scripts/build-ffmpeg.sh` with `--disable-gpl --disable-nonfree --disable-everything --enable-decoder=adpcm_ms` and a long list of explicit `--disable-*` flags — only the minimum needed to decode Oni's Microsoft-ADPCM-encoded sound data. None of x264, x265, libvpx, dav1d, SVT-AV1, mp3lame, Opus, OpenSSL, or any other Homebrew transitive dep ends up in the bundle. Full license texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and shipped as `Contents/Resources/THIRD_PARTY_LICENSES.txt` inside the bundle.
+## Legal and distribution status
 
-The `Build from source` path picks up the same minimal ffmpeg from `extern/ffmpeg/` (built by the script on first run), with a fallback to Homebrew's `ffmpeg` if `extern/ffmpeg/` doesn't exist — handy for quick dev iteration where the bundle isn't being produced.
+Konoko-NX is an unofficial fan development project and is not affiliated with Bungie, Take-Two Interactive or Nintendo.
+
+The original game's source provenance and permission to redistribute derivative code or binaries have not been established. Public availability of upstream code alone is not permission to redistribute it. Private development is not a substitute for obtaining any necessary rights. This repository does not assert an open-source license for the original game engine. No public release is planned until applicable rights and licensing obligations have been reviewed and resolved.
+
+Users must supply their own legitimately obtained retail game data and original cinematics. Retail data and movie files are not to be included in Switch release packages. Existing third-party assets and inherited documentation also require review before publication.
 
 ---
 
-<sub><em>Oni © 2001 Bungie / Take-Two Interactive. Not affiliated with Bungie or Take-Two.</em></sub>
+<div align="center">
+
+<sub>Oni © 2001 Bungie / Take-Two Interactive. All respective rights belong to their owners.</sub>
+
+</div>
