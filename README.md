@@ -17,37 +17,16 @@
 
 ## About
 
-Konoko-NX is an independent fan development project dedicated to bringing the original *Oni* experience to Nintendo Switch. The game runs natively on the console's ARM64 hardware under Horizon OS, using the original engine and user-provided retail game data. No PC or console emulator is required.
+Konoko-NX is an independent fan development project dedicated to bringing the original *Oni* experience to Nintendo Switch. The game runs natively on the console's ARM64 hardware under Horizon OS, using the original engine and user-provided retail PC version game data. No PC or console emulator is required.
 
-The project builds upon [andiyar/OniARM64](https://github.com/andiyar/OniARM64), whose work on modern ARM64 compatibility provides an important foundation. Konoko-NX shares that technical heritage but pursues a separate goal: adapting Oni to the Nintendo Switch's hardware, operating system and controls.
+The project builds upon [andiyar/OniARM64](https://github.com/andiyar/OniARM64), whose work on modern ARM64 compatibility provides an important foundation. Konoko-NX shares that technical heritage but pursues a separate goal: adapting Oni to the Nintendo Switch's Tegra X1 hardware, operating system and controls.
 
 ### A personal note
 
-*To be written by the project maintainer.*
+*I originally started this as a simple test to see if it was possible to run Oni and it's Motoko Engine on Switch hardware, eventually it became all of this...**
+*Konoko-NX is and will always be at heart a pure labor of love for both Oni itself and 2000s era gaming.*
 
-<!--
-PERSONAL WRITING SPACE — Why Oni?
-Possible talking points (use whichever feel natural):
-- How you discovered Oni and what makes the game special to you.
-- Why you wanted to play it on a Nintendo Switch in particular.
-- Your interest in computers, unusual hardware and native software ports.
-- What you hoped to accomplish when you started.
-Write this in your own voice; it need not be long or formal.
--->
-
-### The development journey
-
-*To be written by the project maintainer.*
-
-<!--
-PERSONAL WRITING SPACE — How Konoko-NX came to be.
-- The original goal and the early graphics probe.
-- What it felt like to reach the main menu and then play the training level.
-- The rendering problems, breakthrough with client arrays and later FMV tests.
-- Your experience testing on physical hardware and working with AI-assisted development.
-- Why Konoko-NX became an independent project, and what its name means to you.
-Feel free to tell the story chronologically or focus on memorable moments.
--->
+*Overall, nothing is perfect and there's a lot of cool stuff I'd like to add and change for the better in the near future... but in the meantime, I hope you can enjoy and have fun with the project! Thank you!*
 
 ## Project philosophy
 
@@ -56,9 +35,6 @@ Feel free to tell the story chronologically or focus on memorable moments.
 - **Console usability:** Adapt input, menus and control instructions to the Switch.
 - **Stability first:** Keep the working renderer intact and retain adjustable graphics quality. Stock clocks are the testing baseline; no mandatory overclock.
 - **Respect for the original game:** Users provide their own legitimately obtained game data. Retain upstream attribution and review distribution rights before release.
-
-<!-- OPTIONAL PERSONAL WRITING SPACE: Add your own thoughts on game preservation,
-why faithful ports matter, or what you want Konoko-NX to become. -->
 
 ## Current status
 
@@ -80,24 +56,14 @@ Development builds have been tested on a physical Nintendo Switch OLED. The orig
 | Original Bink intro and outro | Both played smoothly in hardware tests, with no noticeable A/V desync (outro preview) |
 | Full campaign from start to finish | Not yet verified on Switch |
 
-Training and Warehouse progression, portions of Industrial, Bio-Research Lab, Regional Offices and Airport, including a boss encounter and the Airport motorcycle sequence, have been exercised on hardware. Reduced graphics quality can improve performance substantially; approximately 60 FPS was reported in a demanding Bio Lab boss scene after reducing quality. These are qualitative observations, not a locked-60-FPS guarantee or instrumented benchmark.
+The port aims for a stable 60 FPS experience throughout the game, current performance patches have allowed us to achieve that target quite well! But we're always open to testing and refining the project.
 
 See the [Switch development notes](switch/README.md) for the detailed engineering history and test results.
 
 ## Screenshots
 
-*Switch screenshots to be added.*
+*Switch screenshots to be added soon.*
 
-<!-- PERSONAL WRITING SPACE / MEDIA
-Add your own captures from actual Switch hardware:
-- Main menu or Data Comlink Help
-- Konoko in combat
-- Bio Lab or Airport
-- Original intro/outro cinematic
-Example: ![Konoko-NX running on Switch OLED](docs/assets/screenshots/konoko-nx-gameplay.png)
-Use only images you have actually added to the repository and label the hardware/build.
-The inherited macOS screenshots are not evidence of Switch compatibility.
--->
 
 ## Running a development build
 
@@ -107,9 +73,9 @@ These instructions are for authorized private development and testing, not a pub
 
 - A homebrew-capable Nintendo Switch with hbmenu available.
 - A Konoko-NX development build (`oni.nro`).
-- An unmodified Windows retail copy of Oni and its `GameDataFolder`.
+- An unmodified Windows retail copy of Oni and its `GameDataFolder`. 
 
-The stock Windows retail data is the recommended baseline. Anniversary Edition and other modifications are experimental; do not mix different data sets. Back up saves before switching data.
+*NOTE* The stock Windows retail data is the recommended version to pick. Anniversary Edition and other modifications are experimental; do not mix them with different data sets. Back up your saves before switching data.
 
 ### Installation
 
@@ -173,14 +139,14 @@ The build produces `build-switch/bin/oni.nro` and `oni.nacp`. See the [CI workfl
 - [ ] Validate fresh save restoration across restarts and final-victory outro/exit.
 - [ ] Verify cinematic skipping, missing-movie fallback and suspend/resume behavior.
 - [ ] Investigate remaining asset-reference and occasional OpenAL diagnostics.
-- [ ] Expand hardware and docked-mode testing; measure performance at stock clocks.
+- [ ] Expand hardware and docked-mode testing.
 - [ ] Resolve source provenance and dependency licensing; prepare release packaging only if distribution is permitted.
 
 Major renderer optimization is deferred unless necessary for a release-blocking problem. Maintaining the visual and gameplay experience takes priority.
 
 ## Development and feedback
 
-For private testing, report the build commit, console model, stock or modified game data, affected level/checkpoint, reproduction steps and any relevant settings. Include `startup.txt`, `debugger.txt` and, when useful, `key_config.txt` from `sdmc:/switch/oni/`. Avoid sharing game data or personal information in diagnostics.
+For private testing, report the build commit, console model, stock or modified game data, affected level/checkpoint, reproduction steps and any relevant settings. Include `startup.txt`, `debugger.txt` and, when useful, `key_config.txt` from `sdmc:/switch/oni/`. Avoid sharing game data or personal information in diagnostics. *Thank you!*
 
 - [Konoko-NX issues](https://github.com/DaemonArchangel/Konoko-NX/issues)
 - [Switch development notes](switch/README.md)
@@ -194,18 +160,10 @@ Konoko-NX is a derivative work, not an engine written from scratch. Its Git hist
 - **Bungie / Bungie West** — original Oni game and engine (2001).
 - **[andiyar and the OniARM64 contributors](https://github.com/andiyar/OniARM64)** — modern ARM64 engine compatibility and the direct technical foundation for Konoko-NX.
 - **[hogsy/OniFoxed](https://github.com/hogsy/OniFoxed)** — earlier upstream codebase.
-- **The Omni Group** — PowerPC OS X port.
-- **[Feral Interactive](https://www.feralinteractive.com/)** — Intel macOS port.
 - **[Iritscen](https://iritscen.oni2.net/)** — icon and Anniversary Edition work.
 - **[Oni Mod Depot](https://mods.oni2.net/)** and **[oni2.net community](https://oni2.net/)** — modding, documentation, OniSplit, OUP, Daodan research, Anniversary Edition and Team Chrysalis.
 - **[devkitPro](https://devkitpro.org/)**, **[Switchbrew](https://switchbrew.org/)** and the homebrew community — toolchains, libnx and platform infrastructure.
 - **[DaemonArchangel](https://github.com/DaemonArchangel)** — Konoko-NX project development, direction and physical hardware testing.
-
-<!-- PERSONAL WRITING SPACE — Acknowledgments
-Write a personal thank-you to andiyar, the Oni community, homebrew developers,
-testers or anyone else who helped you. If desired, describe the role of AI tools
-in the development process. Keep the factual credits above intact.
--->
 
 ## Bundled third-party software
 
