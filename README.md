@@ -146,7 +146,7 @@ Major renderer optimization is deferred unless necessary for a release-blocking 
 
 ## Development and feedback
 
-For private testing, report the build commit, console model, stock or modified game data, affected level/checkpoint, reproduction steps and any relevant settings. Include `startup.txt`, `debugger.txt` and, when useful, `key_config.txt` from `sdmc:/switch/oni/`. Avoid sharing game data or personal information in diagnostics. *Thank you!*
+For private testing, report the build commit, console model, stock or modified game data, affected level/checkpoint, reproduction steps and any relevant settings. Include `startup.txt`, `debugger.txt` and, when useful, `key_config.txt` from `sdmc:/switch/oni/`. Avoid sharing game data or personal information in diagnostics. *Thanks for helping the project!*
 
 - [Konoko-NX issues](https://github.com/DaemonArchangel/Konoko-NX/issues)
 - [Switch development notes](switch/README.md)
