@@ -23,7 +23,7 @@ The project builds upon [andiyar/OniARM64](https://github.com/andiyar/OniARM64),
 
 ### A personal note
 
-*I originally started this as a simple test to see if it was possible to run Oni and it's Motoko Engine on Switch hardware, eventually it became all of this...**
+*I originally started this as a simple test to see if it was possible to run Oni and it's Motoko Engine on Switch hardware, eventually it became all of this...
 *Konoko-NX is and will always be at heart a pure labor of love for both Oni itself and 2000s era gaming.*
 
 *Overall, nothing is perfect and there's a lot of cool stuff I'd like to add and change for the better in the near future... but in the meantime, I hope you can enjoy and have fun with the project! Thank you!*
